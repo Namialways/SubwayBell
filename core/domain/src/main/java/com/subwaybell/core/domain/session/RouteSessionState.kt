@@ -58,11 +58,11 @@ data class RouteSegment(
 
 data class TransferLocationSample(
     val sampledAtEpochMillis: Long,
-    val leftOriginalStation: Boolean,
-    val nearNextLineStation: Boolean,
-    val nearNextLineNextStation: Boolean,
-    val withinNextDepartureWindow: Boolean,
-    val movingTowardNextDirection: Boolean,
+    val leftOriginalStation: Boolean = false,
+    val nearNextLineStation: Boolean = false,
+    val nearNextLineNextStation: Boolean = false,
+    val withinNextDepartureWindow: Boolean = false,
+    val movingTowardNextDirection: Boolean = false,
 )
 
 enum class SegmentTarget {

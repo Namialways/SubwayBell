@@ -14,6 +14,7 @@ data class RouteSessionState(
     val currentStationId: String? = null,
     val delayOffsetSeconds: Int = 0,
     val lastCorrectionAtEpochMillis: Long? = null,
+    val transferCorrectionSamples: List<TransferLocationSample> = emptyList(),
     val errorMessage: String? = null,
 ) {
     companion object {
@@ -46,9 +47,22 @@ data class RouteSegment(
     val segmentIndex: Int,
     val lineId: String,
     val direction: TravelDirection,
+    val fromStationId: String,
+    val toStationId: String,
     val stationIds: List<String>,
+    val plannedDurationsSeconds: List<Int>,
     val targetStationId: String,
     val targetType: SegmentTarget,
+    val transferAfterSegment: Boolean = false,
+)
+
+data class TransferLocationSample(
+    val sampledAtEpochMillis: Long,
+    val leftOriginalStation: Boolean,
+    val nearNextLineStation: Boolean,
+    val nearNextLineNextStation: Boolean,
+    val withinNextDepartureWindow: Boolean,
+    val movingTowardNextDirection: Boolean,
 )
 
 enum class SegmentTarget {

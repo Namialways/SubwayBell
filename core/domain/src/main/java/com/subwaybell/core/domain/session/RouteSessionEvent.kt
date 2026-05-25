@@ -16,11 +16,18 @@ sealed interface RouteSessionEvent {
 
     data class StationProgress(val stationId: String) : RouteSessionEvent
 
+    data class TimeTick(val nowEpochMillis: Long) : RouteSessionEvent
+
+    data object ArriveTransferWindow : RouteSessionEvent
+
+    data object AlertDue : RouteSessionEvent
+
+    data object NextSegmentStarted : RouteSessionEvent
+
     data object LocationUnavailable : RouteSessionEvent
 
-    data class TransferLocationConfirmed(
-        val nextSegmentIndex: Int,
-        val confirmedAtEpochMillis: Long,
+    data class TransferLocationSampled(
+        val sample: TransferLocationSample,
     ) : RouteSessionEvent
 
     data object Pause : RouteSessionEvent

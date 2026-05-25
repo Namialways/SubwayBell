@@ -25,22 +25,44 @@ class RouteSessionEngine {
 
         is RouteSessionEvent.StationProgress -> handleStationProgress(state, event.stationId)
 
+        is RouteSessionEvent.TimeTick -> handleTimeTick(state, event.nowEpochMillis)
+
+        RouteSessionEvent.ArriveTransferWindow -> if (state.phase == SessionPhase.ApproachingTransfer) {
+            RouteSessionTransition(state.copy(phase = SessionPhase.TransferWindow))
+        } else {
+            RouteSessionTransition(state)
+        }
+
+        RouteSessionEvent.AlertDue -> if (state.phase == SessionPhase.ApproachingDestination) {
+            RouteSessionTransition(state.copy(phase = SessionPhase.Alerting))
+        } else {
+            RouteSessionTransition(state)
+        }
+
+        RouteSessionEvent.NextSegmentStarted -> if (state.phase == SessionPhase.TransferConfirmed) {
+            RouteSessionTransition(
+                state.copy(
+                    phase = SessionPhase.Running,
+                    transferCorrectionSamples = emptyList(),
+                ),
+            )
+        } else {
+            RouteSessionTransition(state)
+        }
+
         RouteSessionEvent.LocationUnavailable -> if (state.phase == SessionPhase.TransferWindow) {
             RouteSessionTransition(
-                newState = state.copy(phase = SessionPhase.Running),
+                newState = state.copy(
+                    phase = SessionPhase.Running,
+                    transferCorrectionSamples = emptyList(),
+                ),
                 effects = listOf(RouteSessionEffect.UseTimetableFallback),
             )
         } else {
             RouteSessionTransition(state)
         }
 
-        is RouteSessionEvent.TransferLocationConfirmed -> RouteSessionTransition(
-            newState = state.copy(
-                phase = SessionPhase.TransferConfirmed,
-                currentSegmentIndex = event.nextSegmentIndex,
-                lastCorrectionAtEpochMillis = event.confirmedAtEpochMillis,
-            ),
-        )
+        is RouteSessionEvent.TransferLocationSampled -> handleTransferLocationSample(state, event.sample)
 
         RouteSessionEvent.Pause -> if (state.phase == SessionPhase.Running) {
             RouteSessionTransition(state.copy(phase = SessionPhase.Paused))
@@ -78,6 +100,75 @@ class RouteSessionEngine {
         }
     }
 
+    private fun handleTimeTick(
+        state: RouteSessionState,
+        nowEpochMillis: Long,
+    ): RouteSessionTransition {
+        if (state.phase != SessionPhase.Running) {
+            return RouteSessionTransition(state)
+        }
+
+        val segment = state.segments.getOrNull(state.currentSegmentIndex)
+            ?: return RouteSessionTransition(
+                state.copy(
+                    phase = SessionPhase.Error,
+                    errorMessage = "Missing current segment",
+                ),
+            )
+
+        val startedAt = state.startedAtEpochMillis ?: return RouteSessionTransition(state)
+        val previousDurationSeconds = state.segments
+            .take(state.currentSegmentIndex)
+            .sumOf { it.plannedDurationsSeconds.sum() }
+        val segmentStartEpochMillis = startedAt + (previousDurationSeconds + state.delayOffsetSeconds) * 1_000L
+        val targetEpochMillis = segmentStartEpochMillis + segment.plannedDurationsSeconds.sum() * 1_000L
+        val advanceDurationSeconds = segment.plannedDurationsSeconds
+            .takeLast(state.settings.advanceStationCount.coerceAtLeast(1))
+            .sum()
+        val alertEpochMillis = targetEpochMillis - advanceDurationSeconds * 1_000L
+
+        if (nowEpochMillis < alertEpochMillis) {
+            return RouteSessionTransition(state)
+        }
+
+        return alertForSegment(state, segment, state.currentStationId)
+    }
+
+    private fun handleTransferLocationSample(
+        state: RouteSessionState,
+        sample: TransferLocationSample,
+    ): RouteSessionTransition {
+        if (state.phase != SessionPhase.TransferWindow) {
+            return RouteSessionTransition(state)
+        }
+
+        val samples = (state.transferCorrectionSamples + sample).sortedBy { it.sampledAtEpochMillis }
+        if (!isTransferConfirmed(samples)) {
+            return RouteSessionTransition(state.copy(transferCorrectionSamples = samples))
+        }
+
+        val nextSegmentIndex = (state.currentSegmentIndex + 1).coerceAtMost(state.segments.lastIndex)
+        return RouteSessionTransition(
+            newState = state.copy(
+                phase = SessionPhase.TransferConfirmed,
+                currentSegmentIndex = nextSegmentIndex,
+                lastCorrectionAtEpochMillis = sample.sampledAtEpochMillis,
+                transferCorrectionSamples = samples,
+            ),
+        )
+    }
+
+    private fun isTransferConfirmed(samples: List<TransferLocationSample>): Boolean {
+        if (samples.size < 2) return false
+
+        val leftOriginal = samples.any { it.leftOriginalStation }
+        val nearNextLine = samples.any { it.nearNextLineStation || it.nearNextLineNextStation }
+        val inDepartureWindow = samples.any { it.withinNextDepartureWindow }
+        val trendMatches = samples.any { it.nearNextLineNextStation || it.movingTowardNextDirection }
+
+        return leftOriginal && nearNextLine && inDepartureWindow && trendMatches
+    }
+
     private fun handleStationProgress(
         state: RouteSessionState,
         stationId: String,
@@ -106,6 +197,14 @@ class RouteSessionEngine {
             return RouteSessionTransition(state.copy(currentStationId = stationId))
         }
 
+        return alertForSegment(state, segment, stationId)
+    }
+
+    private fun alertForSegment(
+        state: RouteSessionState,
+        segment: RouteSegment,
+        stationId: String?,
+    ): RouteSessionTransition {
         return when (segment.targetType) {
             SegmentTarget.Transfer -> RouteSessionTransition(
                 newState = state.copy(

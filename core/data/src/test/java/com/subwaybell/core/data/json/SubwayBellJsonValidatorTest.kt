@@ -73,4 +73,55 @@ class SubwayBellJsonValidatorTest {
 
         assertFalse(validator.validate(archive).isEmpty())
     }
+
+    @Test
+    fun invalidEnumValuesFail() {
+        val archive = validArchive().copy(
+            settings = validArchive().settings.copy(calendarMode = "restday"),
+            lines = listOf(validArchive().lines.first().copy(layoutMode = "diagonal")),
+            timetableProfiles = listOf(validArchive().timetableProfiles.first().copy(ruleType = "vacation")),
+            timetableSegments = listOf(validArchive().timetableSegments.first().copy(direction = "sideways")),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun invalidSettingsAndStationRangesFail() {
+        val archive = validArchive().let { source ->
+            val line = source.lines.first()
+            source.copy(
+                settings = source.settings.copy(advanceStationCount = 0, locationTickSeconds = 0),
+                lines = listOf(
+                    line.copy(
+                        stations = line.stations.mapIndexed { index, station ->
+                            if (index == 0) station.copy(radiusMeters = 0) else station
+                        },
+                    ),
+                ),
+                transferRelations = listOf(source.transferRelations.first().copy(walkingMinutes = -1)),
+            )
+        }
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun transferStationLineMismatchFails() {
+        val source = validArchive()
+        val extraLine = source.lines.first().copy(
+            lineId = "line-2",
+            stations = source.lines.first().stations.map {
+                it.copy(stationId = it.stationId.replace("line-1", "line-2"))
+            },
+        )
+        val archive = source.copy(
+            lines = source.lines + extraLine,
+            transferRelations = listOf(
+                source.transferRelations.first().copy(fromStationId = "line-1-b", fromLineId = "line-2"),
+            ),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
 }

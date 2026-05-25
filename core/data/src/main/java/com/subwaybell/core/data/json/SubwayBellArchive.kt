@@ -22,6 +22,8 @@ data class ArchiveSettings(
     val destinationAlertMode: String,
     val calendarMode: String,
     val locationTickSeconds: Int,
+    val enableTransferLocationCorrection: Boolean = true,
+    val enableDestinationLocationCorrection: Boolean = true,
 )
 
 @Serializable

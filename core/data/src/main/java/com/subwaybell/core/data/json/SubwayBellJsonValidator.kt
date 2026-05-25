@@ -6,6 +6,8 @@ class SubwayBellJsonValidator {
             add("Unsupported schemaVersion: ${archive.schemaVersion}")
         }
 
+        validateSettings(archive.settings).forEach(::add)
+
         addDuplicateErrors("stationGroupId", archive.stationGroups.map { it.stationGroupId })
         addDuplicateErrors("lineId", archive.lines.map { it.lineId })
         addDuplicateErrors("transferId", archive.transferRelations.map { it.transferId })
@@ -14,9 +16,18 @@ class SubwayBellJsonValidator {
         addDuplicateErrors("routeId", archive.routePresets.map { it.routeId })
 
         val stationIds = archive.lines.flatMap { it.stations }.map { it.stationId }.toSet()
+        val stationLineIds = archive.lines.flatMap { line ->
+            line.stations.map { station -> station.stationId to line.lineId }
+        }.toMap()
         addDuplicateErrors("stationId", archive.lines.flatMap { it.stations }.map { it.stationId })
 
         archive.lines.forEach { line ->
+            if (line.branchType.lowercase() !in VALID_BRANCH_TYPES) {
+                add("Line ${line.lineId} has invalid branchType ${line.branchType}")
+            }
+            if (line.layoutMode.lowercase() !in VALID_LAYOUT_MODES) {
+                add("Line ${line.lineId} has invalid layoutMode ${line.layoutMode}")
+            }
             val orders = line.stations.map { it.order }
             if (orders.any { it <= 0 }) {
                 add("Line ${line.lineId} contains non-positive station order")
@@ -25,6 +36,9 @@ class SubwayBellJsonValidator {
                 add("Line ${line.lineId} contains duplicate station order")
             }
             line.stations.forEach { station ->
+                if (station.radiusMeters <= 0) {
+                    add("Station ${station.stationId} has non-positive radiusMeters")
+                }
                 if (archive.stationGroups.none { it.stationGroupId == station.stationGroupId }) {
                     add("Station ${station.stationId} references missing stationGroupId ${station.stationGroupId}")
                 }
@@ -33,6 +47,9 @@ class SubwayBellJsonValidator {
 
         val lineIds = archive.lines.map { it.lineId }.toSet()
         archive.transferRelations.forEach { transfer ->
+            if (transfer.walkingMinutes < 0) {
+                add("Transfer ${transfer.transferId} has negative walkingMinutes")
+            }
             if (transfer.fromStationId !in stationIds) {
                 add("Transfer ${transfer.transferId} references missing fromStationId ${transfer.fromStationId}")
             }
@@ -45,10 +62,24 @@ class SubwayBellJsonValidator {
             if (transfer.toLineId !in lineIds) {
                 add("Transfer ${transfer.transferId} references missing toLineId ${transfer.toLineId}")
             }
+            if (stationLineIds[transfer.fromStationId] != null && stationLineIds[transfer.fromStationId] != transfer.fromLineId) {
+                add("Transfer ${transfer.transferId} fromStationId ${transfer.fromStationId} is not on fromLineId ${transfer.fromLineId}")
+            }
+            if (stationLineIds[transfer.toStationId] != null && stationLineIds[transfer.toStationId] != transfer.toLineId) {
+                add("Transfer ${transfer.transferId} toStationId ${transfer.toStationId} is not on toLineId ${transfer.toLineId}")
+            }
         }
 
         val profileIds = archive.timetableProfiles.map { it.profileId }.toSet()
+        archive.timetableProfiles.forEach { profile ->
+            if (profile.ruleType.lowercase() !in VALID_RULE_TYPES) {
+                add("Profile ${profile.profileId} has invalid ruleType ${profile.ruleType}")
+            }
+        }
         archive.timetableSegments.forEach { segment ->
+            if (segment.direction.lowercase() !in VALID_DIRECTIONS) {
+                add("Segment ${segment.segmentId} has invalid direction ${segment.direction}")
+            }
             if (segment.lineId !in lineIds) {
                 add("Segment ${segment.segmentId} references missing lineId ${segment.lineId}")
             }
@@ -60,6 +91,12 @@ class SubwayBellJsonValidator {
             }
             if (segment.toStationId !in stationIds) {
                 add("Segment ${segment.segmentId} references missing toStationId ${segment.toStationId}")
+            }
+            if (stationLineIds[segment.fromStationId] != null && stationLineIds[segment.fromStationId] != segment.lineId) {
+                add("Segment ${segment.segmentId} fromStationId ${segment.fromStationId} is not on lineId ${segment.lineId}")
+            }
+            if (stationLineIds[segment.toStationId] != null && stationLineIds[segment.toStationId] != segment.lineId) {
+                add("Segment ${segment.segmentId} toStationId ${segment.toStationId} is not on lineId ${segment.lineId}")
             }
             if (segment.durationSeconds <= 0) {
                 add("Segment ${segment.segmentId} has non-positive duration")
@@ -83,6 +120,24 @@ class SubwayBellJsonValidator {
         validateTimetableConnectivity(archive).forEach(::add)
     }
 
+    private fun validateSettings(settings: ArchiveSettings): List<String> = buildList {
+        if (settings.advanceStationCount <= 0) {
+            add("Settings advanceStationCount must be positive")
+        }
+        if (settings.locationTickSeconds <= 0) {
+            add("Settings locationTickSeconds must be positive")
+        }
+        if (settings.transferAlertMode.lowercase() !in VALID_ALERT_MODES) {
+            add("Settings has invalid transferAlertMode ${settings.transferAlertMode}")
+        }
+        if (settings.destinationAlertMode.lowercase() !in VALID_ALERT_MODES) {
+            add("Settings has invalid destinationAlertMode ${settings.destinationAlertMode}")
+        }
+        if (settings.calendarMode.lowercase() !in VALID_CALENDAR_MODES) {
+            add("Settings has invalid calendarMode ${settings.calendarMode}")
+        }
+    }
+
     private fun MutableList<String>.addDuplicateErrors(label: String, values: List<String>) {
         values
             .groupingBy { it }
@@ -102,7 +157,7 @@ class SubwayBellJsonValidator {
                     .filter {
                         it.lineId == line.lineId &&
                             it.profileId == profile.profileId &&
-                            it.direction == "forward"
+                        it.direction.lowercase() == "forward"
                     }
                     .map { it.fromStationId to it.toStationId }
                     .toSet()
@@ -120,5 +175,11 @@ class SubwayBellJsonValidator {
 
     private companion object {
         const val SUPPORTED_SCHEMA_VERSION = 1
+        val VALID_ALERT_MODES = setOf("vibrate", "sound")
+        val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
+        val VALID_BRANCH_TYPES = setOf("none", "branch")
+        val VALID_LAYOUT_MODES = setOf("horizontal", "vertical")
+        val VALID_RULE_TYPES = setOf("weekday", "workday", "weekend", "holiday", "special")
+        val VALID_DIRECTIONS = setOf("forward", "backward")
     }
 }

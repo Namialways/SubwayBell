@@ -86,6 +86,22 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun sharedLineRulesRejectGapOrderInJsonLines() {
+        val line = validArchive().lines.first()
+        val archive = validArchive().copy(
+            lines = listOf(
+                line.copy(
+                    stations = line.stations.mapIndexed { index, station ->
+                        station.copy(order = index * 2 + 1)
+                    },
+                ),
+            ),
+        )
+
+        assertTrue(validator.validate(archive).any { it.contains("1..n") || it.contains("continuous") })
+    }
+
+    @Test
     fun missingTimetableProfileFails() {
         val segment = validArchive().timetableSegments.first()
         val archive = validArchive().copy(

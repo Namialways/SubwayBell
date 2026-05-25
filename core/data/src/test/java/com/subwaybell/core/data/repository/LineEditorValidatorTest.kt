@@ -11,10 +11,14 @@ class LineEditorValidatorTest {
 
     @Test
     fun legalBranchTypeIsPreservedAsReadOnlyMetadata() {
-        val draft = validDraft(branchType = BranchType.Branch)
+        val draft = validDraft(
+            branchType = BranchType.Branch,
+            originalBranchType = BranchType.Branch,
+        )
 
         assertTrue(validator.validate(draft).isEmpty())
         assertEquals(BranchType.Branch, validator.normalizeNodeOrders(draft).branchType)
+        assertEquals(BranchType.Branch, validator.normalizeNodeOrders(draft).originalBranchType)
     }
 
     @Test
@@ -62,6 +66,18 @@ class LineEditorValidatorTest {
     }
 
     @Test
+    fun draftOrderMustAlreadyBeContinuousFromOneToNodeCount() {
+        val draft = validDraft(
+            nodes = listOf(
+                validNode(stationId = "a", order = 1),
+                validNode(stationId = "b", order = 3),
+            ),
+        )
+
+        assertTrue(validator.validate(draft).any { it.contains("1..n") || it.contains("continuous") })
+    }
+
+    @Test
     fun duplicateStationIdsAreRejected() {
         val draft = validDraft(
             nodes = listOf(
@@ -73,8 +89,31 @@ class LineEditorValidatorTest {
         assertTrue(validator.validate(draft).any { it.contains("Duplicate stationId") })
     }
 
+    @Test
+    fun changingBranchTypeAwayFromOriginalFailsValidation() {
+        val draft = validDraft(
+            branchType = BranchType.None,
+            originalBranchType = BranchType.Branch,
+        )
+
+        assertTrue(validator.validate(draft).any { it.contains("branchType") && it.contains("read-only") })
+    }
+
+    @Test
+    fun saveLineRequiresConfirmationCarriesDeletionImpactDirectionOverrides() {
+        val impact = DeletionImpact(
+            lineId = "line-1",
+            directionOverrideIds = listOf("override-1"),
+        )
+
+        val result = SaveLineResult.RequiresConfirmation(impact)
+
+        assertEquals(listOf("override-1"), result.impact.directionOverrideIds)
+    }
+
     private fun validDraft(
         branchType: BranchType = BranchType.None,
+        originalBranchType: BranchType? = null,
         nodes: List<StationNodeDraft> = validNodes(),
     ) = LineDraft(
         lineId = "line-1",
@@ -82,6 +121,7 @@ class LineEditorValidatorTest {
         color = "#C23A30",
         isLoop = false,
         branchType = branchType,
+        originalBranchType = originalBranchType,
         layoutMode = LayoutMode.Horizontal,
         nodes = nodes,
     )

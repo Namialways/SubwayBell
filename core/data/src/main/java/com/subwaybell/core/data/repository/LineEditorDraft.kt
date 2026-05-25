@@ -11,6 +11,7 @@ data class LineDraft(
     val color: String = "#000000",
     val isLoop: Boolean = false,
     val branchType: BranchType = BranchType.None,
+    val originalBranchType: BranchType? = null,
     val layoutMode: LayoutMode = LayoutMode.Horizontal,
     val nodes: List<StationNodeDraft> = emptyList(),
 )
@@ -30,6 +31,7 @@ data class StationNodeDraft(
 
 sealed interface SaveLineResult {
     data class Success(val line: Line) : SaveLineResult
+    data class RequiresConfirmation(val impact: DeletionImpact) : SaveLineResult
     data class Failure(val errors: List<String>) : SaveLineResult
 }
 
@@ -38,5 +40,6 @@ data class DeletionImpact(
     val stationIds: List<String> = emptyList(),
     val transferRelationIds: List<String> = emptyList(),
     val timetableSegmentIds: List<String> = emptyList(),
+    val directionOverrideIds: List<String> = emptyList(),
     val routePresetIds: List<String> = emptyList(),
 )

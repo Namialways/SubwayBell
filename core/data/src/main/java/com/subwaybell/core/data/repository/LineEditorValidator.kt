@@ -12,13 +12,19 @@ interface LineEditorNodeInput {
 }
 
 class LineEditorValidator {
-    fun validate(draft: LineDraft): List<String> =
-        validateLine(
+    fun validate(draft: LineDraft): List<String> = buildList {
+        addAll(
+            validateLine(
             lineId = draft.lineId.orEmpty(),
             layoutMode = draft.layoutMode.toArchiveValue(),
             branchType = draft.branchType.toArchiveValue(),
             nodes = draft.nodes,
+            ),
         )
+        if (draft.originalBranchType != null && draft.originalBranchType != draft.branchType) {
+            add("Line ${draft.lineId.orEmpty()} branchType is read-only")
+        }
+    }
 
     fun validateLine(
         lineId: String,
@@ -41,6 +47,9 @@ class LineEditorValidator {
         }
         if (orders.distinct().size != orders.size) {
             add("$label contains duplicate station order")
+        }
+        if (orders.sorted() != (1..nodes.size).toList()) {
+            add("$label station order must be continuous 1..n")
         }
 
         nodes

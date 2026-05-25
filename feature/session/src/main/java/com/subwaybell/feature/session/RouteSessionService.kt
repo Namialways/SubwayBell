@@ -54,7 +54,7 @@ class RouteSessionService : Service() {
         }
 
         controller.start(routeId)
-        startForegroundCompat(buildNotification("正在准备路线", "通勤提醒已启动"))
+        startForegroundCompat(buildNotification("Preparing route", "Commute reminder is running"))
         return START_STICKY
     }
 
@@ -95,7 +95,7 @@ class RouteSessionService : Service() {
             .setContentIntent(launchPendingIntent())
             .addAction(
                 android.R.drawable.ic_media_pause,
-                "停止",
+                "Stop",
                 servicePendingIntent(ACTION_STOP, null),
             )
             .build()
@@ -128,10 +128,10 @@ class RouteSessionService : Service() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "通勤提醒",
+            "Commute reminder",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "显示正在运行的地铁通勤提醒"
+            description = "Shows the active subway reminder session"
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }

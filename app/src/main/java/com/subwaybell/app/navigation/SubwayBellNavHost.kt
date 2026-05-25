@@ -22,7 +22,7 @@ fun SubwayBellNavHost() {
     ) {
         composable(SubwayBellRoute.Home) {
             HomeScreen(
-                onStart = { navController.navigate(SubwayBellRoute.Session) },
+                onStartRoute = { navController.navigate(SubwayBellRoute.Session) },
                 onOpenLines = { navController.navigate(SubwayBellRoute.LineList) },
                 onOpenSettings = { navController.navigate(SubwayBellRoute.Settings) },
             )

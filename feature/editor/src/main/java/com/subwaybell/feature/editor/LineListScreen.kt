@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,22 +33,22 @@ fun LineListScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("线路", style = MaterialTheme.typography.headlineSmall)
+                Text("Lines", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(onClick = onBack) {
-                    Text("返回")
+                    Text("Back")
                 }
             }
             Button(
                 onClick = { onOpenLine("new") },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("新增线路")
+                Text("Add line")
             }
             OutlinedButton(
                 onClick = { onOpenLine("line-1") },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("1号线")
+                Text("Line 1")
             }
         }
     }

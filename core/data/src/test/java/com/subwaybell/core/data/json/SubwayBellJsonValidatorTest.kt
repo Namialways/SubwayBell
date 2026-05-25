@@ -54,6 +54,38 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun sharedLineRulesRejectHalfCoordinatesInJsonStations() {
+        val line = validArchive().lines.first()
+        val archive = validArchive().copy(
+            lines = listOf(
+                line.copy(
+                    stations = line.stations.mapIndexed { index, station ->
+                        if (index == 0) station.copy(latitude = 39.0, longitude = null) else station
+                    },
+                ),
+            ),
+        )
+
+        assertTrue(validator.validate(archive).any { it.contains("latitude") && it.contains("longitude") })
+    }
+
+    @Test
+    fun sharedLineRulesRejectDuplicateStationIdsInJsonLines() {
+        val line = validArchive().lines.first()
+        val archive = validArchive().copy(
+            lines = listOf(
+                line.copy(
+                    stations = line.stations.mapIndexed { index, station ->
+                        if (index == 1) station.copy(stationId = line.stations.first().stationId) else station
+                    },
+                ),
+            ),
+        )
+
+        assertTrue(validator.validate(archive).any { it.contains("Duplicate stationId") })
+    }
+
+    @Test
     fun missingTimetableProfileFails() {
         val segment = validArchive().timetableSegments.first()
         val archive = validArchive().copy(

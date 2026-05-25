@@ -1,6 +1,11 @@
 package com.subwaybell.core.data.json
 
+import com.subwaybell.core.data.repository.LineEditorNodeInput
+import com.subwaybell.core.data.repository.LineEditorValidator
+
 class SubwayBellJsonValidator {
+    private val lineEditorValidator = LineEditorValidator()
+
     fun validate(archive: SubwayBellArchive): List<String> = buildList {
         if (archive.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
             add("Unsupported schemaVersion: ${archive.schemaVersion}")
@@ -22,23 +27,13 @@ class SubwayBellJsonValidator {
         addDuplicateErrors("stationId", archive.lines.flatMap { it.stations }.map { it.stationId })
 
         archive.lines.forEach { line ->
-            if (line.branchType.lowercase() !in VALID_BRANCH_TYPES) {
-                add("Line ${line.lineId} has invalid branchType ${line.branchType}")
-            }
-            if (line.layoutMode.lowercase() !in VALID_LAYOUT_MODES) {
-                add("Line ${line.lineId} has invalid layoutMode ${line.layoutMode}")
-            }
-            val orders = line.stations.map { it.order }
-            if (orders.any { it <= 0 }) {
-                add("Line ${line.lineId} contains non-positive station order")
-            }
-            if (orders.distinct().size != orders.size) {
-                add("Line ${line.lineId} contains duplicate station order")
-            }
+            lineEditorValidator.validateLine(
+                lineId = line.lineId,
+                layoutMode = line.layoutMode,
+                branchType = line.branchType,
+                nodes = line.stations.map { it.toLineEditorNodeInput() },
+            ).forEach(::add)
             line.stations.forEach { station ->
-                if (station.radiusMeters <= 0) {
-                    add("Station ${station.stationId} has non-positive radiusMeters")
-                }
                 if (archive.stationGroups.none { it.stationGroupId == station.stationGroupId }) {
                     add("Station ${station.stationId} references missing stationGroupId ${station.stationGroupId}")
                 }
@@ -177,9 +172,24 @@ class SubwayBellJsonValidator {
         const val SUPPORTED_SCHEMA_VERSION = 1
         val VALID_ALERT_MODES = setOf("vibrate", "sound")
         val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
-        val VALID_BRANCH_TYPES = setOf("none", "branch")
-        val VALID_LAYOUT_MODES = setOf("horizontal", "vertical")
         val VALID_RULE_TYPES = setOf("weekday", "workday", "weekend", "holiday", "special")
         val VALID_DIRECTIONS = setOf("forward", "backward")
     }
 }
+
+private fun ArchiveStation.toLineEditorNodeInput(): LineEditorNodeInput =
+    ArchiveStationLineEditorNodeInput(
+        stationId = stationId,
+        order = order,
+        latitude = latitude,
+        longitude = longitude,
+        radiusMeters = radiusMeters,
+    )
+
+private data class ArchiveStationLineEditorNodeInput(
+    override val stationId: String,
+    override val order: Int,
+    override val latitude: Double?,
+    override val longitude: Double?,
+    override val radiusMeters: Int,
+) : LineEditorNodeInput

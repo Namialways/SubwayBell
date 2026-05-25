@@ -108,6 +108,22 @@ abstract class SubwayBellDao {
     abstract suspend fun insertDirectionOverrides(overrides: List<DirectionOverrideEntity>)
 
     @Transaction
+    open suspend fun replaceRoutePreset(
+        routePreset: RoutePresetEntity,
+        transfers: List<RoutePresetTransferEntity>,
+    ) {
+        deleteRoutePresetTransfers(routePreset.routeId)
+        insertRoutePresets(listOf(routePreset))
+        insertRoutePresetTransfers(transfers)
+    }
+
+    @Transaction
+    open suspend fun deleteRoutePreset(routeId: String) {
+        deleteRoutePresetTransfers(routeId)
+        deleteRoutePresetRow(routeId)
+    }
+
+    @Transaction
     open suspend fun replaceSubwayData(
         stationGroups: List<StationGroupEntity>,
         lines: List<LineEntity>,
@@ -143,6 +159,12 @@ abstract class SubwayBellDao {
 
     @Query("DELETE FROM route_preset_transfers")
     protected abstract suspend fun clearRoutePresetTransfers()
+
+    @Query("DELETE FROM route_preset_transfers WHERE routeId = :routeId")
+    protected abstract suspend fun deleteRoutePresetTransfers(routeId: String)
+
+    @Query("DELETE FROM route_presets WHERE routeId = :routeId")
+    protected abstract suspend fun deleteRoutePresetRow(routeId: String)
 
     @Query("DELETE FROM route_presets")
     protected abstract suspend fun clearRoutePresets()

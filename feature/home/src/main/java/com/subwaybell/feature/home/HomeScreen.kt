@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun HomeScreen(
     onStartRoute: (String) -> Unit,
+    onOpenRoutes: () -> Unit,
     onOpenLines: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -76,6 +77,12 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                OutlinedButton(
+                    onClick = onOpenRoutes,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Routes")
+                }
                 OutlinedButton(
                     onClick = onOpenLines,
                     modifier = Modifier.weight(1f),

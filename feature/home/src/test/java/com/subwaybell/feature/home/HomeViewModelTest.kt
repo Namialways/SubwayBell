@@ -1,5 +1,7 @@
 package com.subwaybell.feature.home
 
+import com.subwaybell.core.data.repository.RoutePresetDraft
+import com.subwaybell.core.data.repository.SaveRoutePresetResult
 import com.subwaybell.core.domain.model.RoutePreset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +88,18 @@ class HomeViewModelTest {
         override suspend fun getRoutePresets(): List<RoutePreset> {
             routeGate?.await()
             return routePresets
+        }
+
+        override suspend fun getRoutePreset(routeId: String): RoutePreset? =
+            routePresets.firstOrNull { it.routeId == routeId }
+
+        override suspend fun searchStations(query: String, limit: Int) = emptyList<com.subwaybell.core.domain.model.Station>()
+
+        override suspend fun saveRoutePreset(draft: RoutePresetDraft): SaveRoutePresetResult =
+            SaveRoutePresetResult.Success(routePresets.first())
+
+        override suspend fun deleteRoutePreset(routeId: String) {
+            // no-op for this test
         }
 
         override suspend fun updateLastUsedRouteId(routeId: String?) {

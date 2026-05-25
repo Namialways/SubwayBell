@@ -1,6 +1,8 @@
 package com.subwaybell.core.data.repository
 
 import com.subwaybell.core.data.db.SubwayBellDao
+import com.subwaybell.core.data.db.entity.RoutePresetEntity
+import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
 import com.subwaybell.core.data.json.SubwayBellArchive
 import com.subwaybell.core.data.json.SubwayBellJsonValidator
 import com.subwaybell.core.domain.model.Line
@@ -11,6 +13,7 @@ import com.subwaybell.core.domain.model.StationGroup
 import com.subwaybell.core.domain.model.TimetableProfile
 import com.subwaybell.core.domain.model.TimetableSegment
 import com.subwaybell.core.domain.model.TransferRelation
+import java.util.UUID
 
 class SubwayDataRepository(
     private val dao: SubwayBellDao,
@@ -98,4 +101,44 @@ class SubwayDataRepository(
                 route.toDomain(dao.getRoutePresetTransfers(route.routeId))
             }
         }
+
+    suspend fun saveRoutePreset(draft: RoutePresetDraft): SaveRoutePresetResult {
+        val errors = RoutePresetConnectionValidator().validate(
+            draft = draft,
+            lines = getLines(),
+            transferRelations = getTransferRelations(),
+        )
+        if (errors.isNotEmpty()) {
+            return SaveRoutePresetResult.Failure(errors)
+        }
+
+        val now = System.currentTimeMillis()
+        val routeId = draft.routeId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        val existing = getRoutePreset(routeId)
+        val routeEntity = RoutePresetEntity(
+            routeId = routeId,
+            name = draft.name.trim(),
+            startStationId = draft.startStationId!!.trim(),
+            endStationId = draft.endStationId!!.trim(),
+            createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
+            updatedAtEpochMillis = now,
+        )
+        val transferEntities = draft.transferStationIds.mapIndexed { index, stationId ->
+            RoutePresetTransferEntity(
+                routeId = routeId,
+                stationId = stationId,
+                transferOrder = index,
+            )
+        }
+
+        dao.replaceRoutePreset(routeEntity, transferEntities)
+        return SaveRoutePresetResult.Success(
+            routePreset = getRoutePreset(routeId)
+                ?: error("Route preset was not written"),
+        )
+    }
+
+    suspend fun deleteRoutePreset(routeId: String) {
+        dao.deleteRoutePreset(routeId)
+    }
 }

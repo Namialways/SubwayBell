@@ -6,6 +6,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.subwaybell.feature.home.RoutePresetEditorScreen
+import com.subwaybell.feature.home.RoutePresetListScreen
 import com.subwaybell.feature.editor.LineEditorScreen
 import com.subwaybell.feature.editor.LineListScreen
 import com.subwaybell.feature.home.HomeScreen
@@ -23,12 +25,29 @@ fun SubwayBellNavHost() {
         composable(SubwayBellRoute.Home) {
             HomeScreen(
                 onStartRoute = { navController.navigate(SubwayBellRoute.Session) },
+                onOpenRoutes = { navController.navigate(SubwayBellRoute.RouteList) },
                 onOpenLines = { navController.navigate(SubwayBellRoute.LineList) },
                 onOpenSettings = { navController.navigate(SubwayBellRoute.Settings) },
             )
         }
         composable(SubwayBellRoute.Session) {
             SessionScreen(onBack = { navController.popBackStack() })
+        }
+        composable(SubwayBellRoute.RouteList) {
+            RoutePresetListScreen(
+                onBack = { navController.popBackStack() },
+                onCreateRoute = { navController.navigate(SubwayBellRoute.RouteNew) },
+                onEditRoute = { routeId -> navController.navigate(SubwayBellRoute.routeEditor(routeId)) },
+            )
+        }
+        composable(SubwayBellRoute.RouteNew) {
+            RoutePresetEditorScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = SubwayBellRoute.RouteEditor,
+            arguments = listOf(navArgument(SubwayBellRoute.RouteIdArg) { type = NavType.StringType }),
+        ) {
+            RoutePresetEditorScreen(onBack = { navController.popBackStack() })
         }
         composable(SubwayBellRoute.LineList) {
             LineListScreen(
@@ -54,10 +73,15 @@ fun SubwayBellNavHost() {
 object SubwayBellRoute {
     const val Home = "home"
     const val Session = "session"
+    const val RouteList = "routes"
+    const val RouteNew = "routes/new"
+    const val RouteIdArg = "routeId"
+    const val RouteEditor = "routes/{$RouteIdArg}/edit"
     const val LineList = "editor/lines"
     const val LineIdArg = "lineId"
     const val LineEditor = "editor/line/{$LineIdArg}"
     const val Settings = "settings"
 
+    fun routeEditor(routeId: String): String = "routes/$routeId/edit"
     fun lineEditor(lineId: String): String = "editor/line/$lineId"
 }

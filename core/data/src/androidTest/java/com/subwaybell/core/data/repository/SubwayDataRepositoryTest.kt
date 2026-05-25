@@ -64,6 +64,48 @@ class SubwayDataRepositoryTest {
         assertEquals(emptyList<Any>(), repository.getLines())
     }
 
+    @Test
+    fun saveRoutePresetValidatesAndPersists() = runBlocking {
+        repository.replaceWithArchive(testArchive())
+
+        val result = repository.saveRoutePreset(
+            RoutePresetDraft(
+                name = "Evening",
+                startStationId = "station-b",
+                endStationId = "station-a",
+            ),
+        )
+
+        assertTrue(result is SaveRoutePresetResult.Success)
+        val saved = (result as SaveRoutePresetResult.Success).routePreset
+        assertEquals("Evening", repository.getRoutePreset(saved.routeId)?.name)
+    }
+
+    @Test
+    fun saveInvalidRoutePresetDoesNotWrite() = runBlocking {
+        repository.replaceWithArchive(testArchive())
+
+        val result = repository.saveRoutePreset(
+            RoutePresetDraft(
+                name = "Broken",
+                startStationId = "station-a",
+                endStationId = "missing",
+            ),
+        )
+
+        assertTrue(result is SaveRoutePresetResult.Failure)
+        assertEquals(1, repository.getRoutePresets().size)
+    }
+
+    @Test
+    fun deleteRoutePresetRemovesPreset() = runBlocking {
+        repository.replaceWithArchive(testArchive())
+
+        repository.deleteRoutePreset("route-1")
+
+        assertEquals(null, repository.getRoutePreset("route-1"))
+    }
+
     private fun testArchive() = SubwayBellArchive(
         schemaVersion = 1,
         exportedAt = "2026-05-25T00:00:00+08:00",

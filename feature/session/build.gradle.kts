@@ -27,6 +27,10 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:location"))
     implementation(project(":core:alerts"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
+    testImplementation(libs.junit)
 }

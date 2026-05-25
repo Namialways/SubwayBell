@@ -58,8 +58,8 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideSubwayDataRepository(dao: SubwayBellDao): SubwayDataRepository =
-        SubwayDataRepository(dao)
+    fun provideSubwayDataRepository(database: SubwayBellDatabase): SubwayDataRepository =
+        SubwayDataRepository(database)
 
     @Provides
     @Singleton

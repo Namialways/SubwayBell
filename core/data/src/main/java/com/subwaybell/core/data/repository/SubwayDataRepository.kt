@@ -1,10 +1,20 @@
 package com.subwaybell.core.data.repository
 
+import androidx.room.withTransaction
+import com.subwaybell.core.data.db.SubwayBellDatabase
 import com.subwaybell.core.data.db.SubwayBellDao
+import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
+import com.subwaybell.core.data.db.entity.LineEntity
 import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
+import com.subwaybell.core.data.db.entity.StationEntity
+import com.subwaybell.core.data.db.entity.StationGroupEntity
+import com.subwaybell.core.data.db.entity.TimetableSegmentEntity
+import com.subwaybell.core.data.db.entity.TransferRelationEntity
 import com.subwaybell.core.data.json.SubwayBellArchive
 import com.subwaybell.core.data.json.SubwayBellJsonValidator
+import com.subwaybell.core.domain.model.BranchType
+import com.subwaybell.core.domain.model.LayoutMode
 import com.subwaybell.core.domain.model.Line
 import com.subwaybell.core.domain.model.ReminderSettings
 import com.subwaybell.core.domain.model.RoutePreset
@@ -16,9 +26,12 @@ import com.subwaybell.core.domain.model.TransferRelation
 import java.util.UUID
 
 class SubwayDataRepository(
-    private val dao: SubwayBellDao,
+    private val database: SubwayBellDatabase,
     private val validator: SubwayBellJsonValidator = SubwayBellJsonValidator(),
 ) {
+    private val dao: SubwayBellDao = database.subwayBellDao()
+    private val lineEditorValidator = LineEditorValidator()
+
     suspend fun replaceWithArchive(archive: SubwayBellArchive) {
         val errors = validator.validate(archive)
         require(errors.isEmpty()) {
@@ -102,6 +115,136 @@ class SubwayDataRepository(
             }
         }
 
+    suspend fun saveLineDraft(draft: LineDraft, confirmDeletion: Boolean = false): SaveLineResult {
+        val normalized = lineEditorValidator.normalizeNodeOrders(draft)
+        val lineId = normalized.lineId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        val existingLine = getLine(lineId)
+        val effectiveDraft = normalized.copy(
+            originalBranchType = normalized.originalBranchType ?: existingLine?.branchType,
+        )
+        val errors = lineEditorValidator.validate(effectiveDraft)
+        if (errors.isNotEmpty()) {
+            return SaveLineResult.Failure(errors)
+        }
+
+        val allStationsById = dao.getStations().associateBy { it.stationId }
+        val currentStations = dao.getStationsForLine(lineId)
+        val currentStationIds = currentStations.map { it.stationId }.toSet()
+
+        val preparedStations = buildPreparedStations(
+            draft = effectiveDraft,
+            lineId = lineId,
+            allStationsById = allStationsById,
+        ) ?: return SaveLineResult.Failure(listOf("Station belongs to another line"))
+
+        val preparedStationIds = preparedStations.mapTo(mutableSetOf()) { it.station.stationId }
+        val removedStationIds = currentStationIds - preparedStationIds
+        val impact = collectDeletionImpact(
+            lineId = lineId,
+            stationIds = removedStationIds,
+        )
+        if (removedStationIds.isNotEmpty() && !confirmDeletion) {
+            return SaveLineResult.RequiresConfirmation(impact)
+        }
+
+        val lineEntity = LineEntity(
+            lineId = lineId,
+            name = effectiveDraft.name.trim(),
+            color = effectiveDraft.color.trim(),
+            isLoop = effectiveDraft.isLoop,
+            branchType = effectiveDraft.originalBranchType?.toArchiveValue() ?: effectiveDraft.branchType.toArchiveValue(),
+            layoutMode = effectiveDraft.layoutMode.toArchiveValue(),
+        )
+        val stationGroups = preparedStations
+            .map { it.stationGroup }
+            .distinctBy { it.stationGroupId }
+        val stations = preparedStations.map { it.station }
+
+        var wroteLine = false
+        database.withTransaction {
+            if (existingLine != null && dao.getLine(lineId) == null) {
+                return@withTransaction
+            }
+
+            val currentStations = dao.getStationsForLine(lineId)
+            val currentRemovedStationIds = currentStations.map { it.stationId }.toSet() - preparedStationIds
+            if (currentRemovedStationIds.isNotEmpty()) {
+                val currentImpact = collectDeletionImpact(
+                    lineId = lineId,
+                    stationIds = currentRemovedStationIds,
+                )
+                dao.deleteRoutePresetTransfersByRouteIds(currentImpact.routePresetIds)
+                dao.deleteRoutePresetsByIds(currentImpact.routePresetIds)
+                dao.deleteTimetableSegmentsByIds(currentImpact.timetableSegmentIds)
+                dao.deleteDirectionOverridesByIds(currentImpact.directionOverrideIds)
+                dao.deleteTransferRelationsByIds(currentImpact.transferRelationIds)
+                dao.deleteStationsByIds(currentRemovedStationIds.toList())
+            }
+
+            dao.insertStationGroupsIgnore(stationGroups)
+            dao.updateStationGroups(stationGroups)
+            dao.insertLinesIgnore(listOf(lineEntity))
+            dao.updateLines(listOf(lineEntity))
+
+            val existingStations = dao.getStationsForLine(lineId)
+            if (existingStations.isNotEmpty()) {
+                val tempOffset = existingStations.size + stations.size + 1000
+                dao.updateStations(
+                    existingStations.map { station ->
+                        station.copy(stationOrder = station.stationOrder + tempOffset)
+                    },
+                )
+            }
+
+            dao.insertStationsIgnore(stations)
+            dao.updateStations(stations)
+            wroteLine = true
+        }
+
+        if (!wroteLine) {
+            return SaveLineResult.Failure(listOf("Line $lineId not found"))
+        }
+
+        return SaveLineResult.Success(
+            line = getLine(lineId) ?: error("Line was not written"),
+        )
+    }
+
+    suspend fun deleteLine(lineId: String, confirmDeletion: Boolean = false): SaveLineResult {
+        val line = getLine(lineId) ?: return SaveLineResult.Failure(listOf("Line $lineId not found"))
+        val impact = collectDeletionImpact(
+            lineId = lineId,
+            stationIds = line.stations.mapTo(mutableSetOf()) { it.stationId },
+        )
+        if (!confirmDeletion) {
+            return SaveLineResult.RequiresConfirmation(impact)
+        }
+
+        var deleted = false
+        database.withTransaction {
+            val currentLine = dao.getLine(lineId) ?: return@withTransaction
+            val currentImpact = collectDeletionImpact(
+                lineId = lineId,
+                stationIds = dao.getStationsForLine(lineId).map { it.stationId }.toSet(),
+            )
+
+            dao.deleteRoutePresetTransfersByRouteIds(currentImpact.routePresetIds)
+            dao.deleteRoutePresetsByIds(currentImpact.routePresetIds)
+            dao.deleteTimetableSegmentsByIds(currentImpact.timetableSegmentIds)
+            dao.deleteDirectionOverridesByIds(currentImpact.directionOverrideIds)
+            dao.deleteTransferRelationsByIds(currentImpact.transferRelationIds)
+            dao.deleteStationsByIds(currentImpact.stationIds)
+            dao.deleteLineById(lineId)
+            deleted = currentLine.lineId == lineId
+        }
+
+        if (!deleted) {
+            return SaveLineResult.Failure(listOf("Line $lineId not found"))
+        }
+
+        return SaveLineResult.Success(line = line)
+    }
+
     suspend fun saveRoutePreset(draft: RoutePresetDraft): SaveRoutePresetResult {
         val errors = RoutePresetConnectionValidator().validate(
             draft = draft,
@@ -141,4 +284,121 @@ class SubwayDataRepository(
     suspend fun deleteRoutePreset(routeId: String) {
         dao.deleteRoutePreset(routeId)
     }
+
+    private suspend fun collectDeletionImpact(
+        lineId: String,
+        stationIds: Set<String>,
+    ): DeletionImpact {
+        val stationIdSet = stationIds.toSet()
+        val transferRelationIds = dao.getTransferRelations()
+            .filter {
+                it.fromLineId == lineId ||
+                    it.toLineId == lineId ||
+                    it.fromStationId in stationIdSet ||
+                    it.toStationId in stationIdSet
+            }
+            .map { it.transferId }
+            .sorted()
+        val timetableSegmentIds = dao.getTimetableSegments()
+            .filter {
+                it.lineId == lineId ||
+                    it.fromStationId in stationIdSet ||
+                    it.toStationId in stationIdSet
+            }
+            .map { it.segmentId }
+            .sorted()
+        val directionOverrideIds = dao.getDirectionOverrides()
+            .filter {
+                it.lineId == lineId ||
+                    it.fromStationId in stationIdSet ||
+                    it.toStationId in stationIdSet
+            }
+            .map { it.overrideId }
+            .sorted()
+        val routePresetIds = buildList {
+            for (route in dao.getRoutePresets()) {
+                val transfers = dao.getRoutePresetTransfers(route.routeId)
+                if (
+                    route.startStationId in stationIdSet ||
+                    route.endStationId in stationIdSet ||
+                    transfers.any { transfer -> transfer.stationId in stationIdSet }
+                ) {
+                    add(route.routeId)
+                }
+            }
+        }.sorted()
+
+        return DeletionImpact(
+            lineId = lineId,
+            stationIds = stationIds.sorted(),
+            transferRelationIds = transferRelationIds,
+            timetableSegmentIds = timetableSegmentIds,
+            directionOverrideIds = directionOverrideIds,
+            routePresetIds = routePresetIds,
+        )
+    }
+
+    private suspend fun buildPreparedStations(
+        draft: LineDraft,
+        lineId: String,
+        allStationsById: Map<String, StationEntity>,
+    ): List<PreparedStation>? {
+        val preparedStations = mutableListOf<PreparedStation>()
+        for (node in draft.nodes) {
+            val stationId = node.stationId.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+            val stationGroupId = node.stationGroupId.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+            val existingStation = allStationsById[stationId]
+            if (existingStation != null && existingStation.lineId != lineId) {
+                return null
+            }
+
+            val stationGroup = StationGroupEntity(
+                stationGroupId = stationGroupId,
+                displayName = node.name,
+                aliases = node.aliases,
+                latitude = node.latitude,
+                longitude = node.longitude,
+                radiusMeters = node.radiusMeters,
+            )
+            val station = StationEntity(
+                stationId = stationId,
+                stationGroupId = stationGroupId,
+                lineId = lineId,
+                name = node.name,
+                aliases = node.aliases,
+                stationOrder = node.order,
+                latitude = node.latitude,
+                longitude = node.longitude,
+                radiusMeters = node.radiusMeters,
+                isTransferStation = node.isTransferStation,
+                layoutX = node.layout.x,
+                layoutY = node.layout.y,
+            )
+            preparedStations += PreparedStation(stationGroup = stationGroup, station = station)
+        }
+        return preparedStations
+    }
+
+    private fun DeletionImpact.hasDependencies(): Boolean =
+        transferRelationIds.isNotEmpty() ||
+            timetableSegmentIds.isNotEmpty() ||
+            directionOverrideIds.isNotEmpty() ||
+            routePresetIds.isNotEmpty()
+
+    private fun BranchType.toArchiveValue(): String =
+        when (this) {
+            BranchType.None -> "none"
+            BranchType.Branch -> "branch"
+        }
+
+    private fun LayoutMode.toArchiveValue(): String =
+        when (this) {
+            LayoutMode.Horizontal -> "horizontal"
+            LayoutMode.Vertical -> "vertical"
+        }
+
+    private data class PreparedStation(
+        val stationGroup: StationGroupEntity,
+        val station: StationEntity,
+    )
 }

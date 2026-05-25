@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Transaction
 import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
 import com.subwaybell.core.data.db.entity.LineEntity
@@ -65,6 +66,9 @@ abstract class SubwayBellDao {
     @Query("SELECT * FROM route_preset_transfers WHERE routeId = :routeId ORDER BY transfer_order")
     abstract suspend fun getRoutePresetTransfers(routeId: String): List<RoutePresetTransferEntity>
 
+    @Query("SELECT * FROM direction_overrides ORDER BY lineId, overrideId")
+    abstract suspend fun getDirectionOverrides(): List<DirectionOverrideEntity>
+
     @Query(
         """
         SELECT * FROM direction_overrides
@@ -83,11 +87,29 @@ abstract class SubwayBellDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertStationGroups(groups: List<StationGroupEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertStationGroupsIgnore(groups: List<StationGroupEntity>)
+
+    @Update
+    abstract suspend fun updateStationGroups(groups: List<StationGroupEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertLines(lines: List<LineEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertLinesIgnore(lines: List<LineEntity>)
+
+    @Update
+    abstract suspend fun updateLines(lines: List<LineEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertStations(stations: List<StationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertStationsIgnore(stations: List<StationEntity>)
+
+    @Update
+    abstract suspend fun updateStations(stations: List<StationEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertTransferRelations(transfers: List<TransferRelationEntity>)
@@ -106,6 +128,61 @@ abstract class SubwayBellDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertDirectionOverrides(overrides: List<DirectionOverrideEntity>)
+
+    @Transaction
+    open suspend fun saveLineDraftGraph(
+        line: LineEntity,
+        stationGroups: List<StationGroupEntity>,
+        stations: List<StationEntity>,
+        stationIdsToDelete: List<String>,
+        transferRelationIdsToDelete: List<String>,
+        timetableSegmentIdsToDelete: List<String>,
+        directionOverrideIdsToDelete: List<String>,
+        routePresetIdsToDelete: List<String>,
+    ) {
+        deleteRoutePresetTransfersByRouteIds(routePresetIdsToDelete)
+        deleteRoutePresetsByIds(routePresetIdsToDelete)
+        deleteTimetableSegmentsByIds(timetableSegmentIdsToDelete)
+        deleteDirectionOverridesByIds(directionOverrideIdsToDelete)
+        deleteTransferRelationsByIds(transferRelationIdsToDelete)
+        deleteStationsByIds(stationIdsToDelete)
+
+        insertStationGroupsIgnore(stationGroups)
+        updateStationGroups(stationGroups)
+        insertLinesIgnore(listOf(line))
+        updateLines(listOf(line))
+
+        val remainingStations = getStationsForLine(line.lineId)
+        if (remainingStations.isNotEmpty()) {
+            val tempOffset = remainingStations.size + stations.size + 1000
+            updateStations(
+                remainingStations.map { station ->
+                    station.copy(stationOrder = station.stationOrder + tempOffset)
+                },
+            )
+        }
+
+        insertStationsIgnore(stations)
+        updateStations(stations)
+    }
+
+    @Transaction
+    open suspend fun deleteLineGraph(
+        lineId: String,
+        stationIds: List<String>,
+        transferRelationIds: List<String>,
+        timetableSegmentIds: List<String>,
+        directionOverrideIds: List<String>,
+        routePresetIds: List<String>,
+    ) {
+        deleteRoutePresetTransfersByRouteIds(routePresetIds)
+        deleteRoutePresetsByIds(routePresetIds)
+        deleteTimetableSegmentsByIds(timetableSegmentIds)
+        deleteDirectionOverridesByIds(directionOverrideIds)
+        deleteTransferRelationsByIds(transferRelationIds)
+        deleteStationsByIds(stationIds)
+        deleteLineById(lineId)
+    }
 
     @Transaction
     open suspend fun replaceRoutePreset(
@@ -160,8 +237,14 @@ abstract class SubwayBellDao {
     @Query("DELETE FROM route_preset_transfers")
     protected abstract suspend fun clearRoutePresetTransfers()
 
+    @Query("DELETE FROM route_preset_transfers WHERE routeId IN (:routeIds)")
+    abstract suspend fun deleteRoutePresetTransfersByRouteIds(routeIds: List<String>)
+
     @Query("DELETE FROM route_preset_transfers WHERE routeId = :routeId")
     protected abstract suspend fun deleteRoutePresetTransfers(routeId: String)
+
+    @Query("DELETE FROM route_presets WHERE routeId IN (:routeIds)")
+    abstract suspend fun deleteRoutePresetsByIds(routeIds: List<String>)
 
     @Query("DELETE FROM route_presets WHERE routeId = :routeId")
     protected abstract suspend fun deleteRoutePresetRow(routeId: String)
@@ -178,12 +261,27 @@ abstract class SubwayBellDao {
     @Query("DELETE FROM transfer_relations")
     protected abstract suspend fun clearTransferRelations()
 
+    @Query("DELETE FROM transfer_relations WHERE transferId IN (:transferIds)")
+    abstract suspend fun deleteTransferRelationsByIds(transferIds: List<String>)
+
     @Query("DELETE FROM stations")
     protected abstract suspend fun clearStations()
+
+    @Query("DELETE FROM stations WHERE stationId IN (:stationIds)")
+    abstract suspend fun deleteStationsByIds(stationIds: List<String>)
 
     @Query("DELETE FROM lines")
     protected abstract suspend fun clearLines()
 
+    @Query("DELETE FROM lines WHERE lineId = :lineId")
+    abstract suspend fun deleteLineById(lineId: String)
+
     @Query("DELETE FROM station_groups")
     protected abstract suspend fun clearStationGroups()
+
+    @Query("DELETE FROM timetable_segments WHERE segmentId IN (:segmentIds)")
+    abstract suspend fun deleteTimetableSegmentsByIds(segmentIds: List<String>)
+
+    @Query("DELETE FROM direction_overrides WHERE overrideId IN (:overrideIds)")
+    abstract suspend fun deleteDirectionOverridesByIds(overrideIds: List<String>)
 }

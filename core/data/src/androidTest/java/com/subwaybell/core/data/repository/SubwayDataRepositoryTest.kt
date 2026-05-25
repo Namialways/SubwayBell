@@ -33,7 +33,7 @@ class SubwayDataRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, SubwayBellDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = SubwayDataRepository(database.subwayBellDao())
+        repository = SubwayDataRepository(database)
     }
 
     @After

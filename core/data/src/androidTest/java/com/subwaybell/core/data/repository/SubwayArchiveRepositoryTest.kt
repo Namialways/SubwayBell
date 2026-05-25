@@ -61,7 +61,7 @@ class SubwayArchiveRepositoryTest {
             produceFile = { settingsFile },
         )
         val settingsRepository = SettingsRepository(settingsDataStore)
-        val dataRepository = SubwayDataRepository(database.subwayBellDao())
+        val dataRepository = SubwayDataRepository(database)
         val archiveRepository = SubwayArchiveRepository(dataRepository, settingsRepository)
 
         archiveRepository.importArchive(testArchive())

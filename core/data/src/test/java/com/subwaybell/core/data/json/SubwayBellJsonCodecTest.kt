@@ -1,0 +1,39 @@
+package com.subwaybell.core.data.json
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SubwayBellJsonCodecTest {
+    private val codec = SubwayBellJsonCodec()
+
+    @Test
+    fun archiveRoundTripPreservesAllTopLevelData() {
+        val archive = validArchive()
+
+        val decoded = codec.decode(codec.encode(archive))
+
+        assertEquals(1, decoded.schemaVersion)
+        assertEquals(archive.settings, decoded.settings)
+        assertEquals(archive.stationGroups, decoded.stationGroups)
+        assertEquals(archive.lines, decoded.lines)
+        assertEquals(archive.transferRelations, decoded.transferRelations)
+        assertEquals(archive.timetableProfiles, decoded.timetableProfiles)
+        assertEquals(archive.timetableSegments, decoded.timetableSegments)
+        assertEquals(archive.routePresets, decoded.routePresets)
+    }
+
+    @Test
+    fun missingSchemaVersionFailsDecode() {
+        val jsonWithoutSchema = """
+            {
+              "exportedAt": "2026-05-25T00:00:00+08:00",
+              "settings": ${codec.encode(validArchive()).substringAfter("\"settings\":").substringBefore(",\"stationGroups\"")}
+            }
+        """.trimIndent()
+
+        val result = runCatching { codec.decode(jsonWithoutSchema) }
+
+        assertTrue(result.isFailure)
+    }
+}

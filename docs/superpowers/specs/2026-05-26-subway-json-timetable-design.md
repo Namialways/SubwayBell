@@ -58,6 +58,9 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 
 这份设计不再另起新格式，而是继续扩展同一个 `SubwayBellArchive`。
 
+`directionOverrides` 也属于 archive 的正式组成部分，不是只存在于运行时的临时记忆。
+这意味着导入/导出、备份/恢复都要保留它；旧 archive 如果没有这个字段，按空列表处理。
+
 ### 顶层含义
 
 - `settings`: 全局提醒设置、定位节奏、日历模式、换乘/终点定位矫正开关
@@ -75,6 +78,7 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 - 所有 ID 都是稳定主键，不依赖显示名称
 - GUI 和 JSON 用同一套字段名映射
 - `schemaVersion` 必须保留
+- 增加新 archive 字段时必须同步更新 `schemaVersion`
 - `ignoreUnknownKeys` 保持关闭，导入要严格
 
 ## 4. 结构关系
@@ -218,6 +222,8 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 - 如果底层存储不是单一事务，就必须引入恢复标记或等价机制，保证下一次启动时能识别未完成导入
 - 导出必须只读取一致快照，不能拼接半次导入的 Room 和 Settings 状态
 
+`directionOverrides` 也必须参与同一份 archive round-trip，不允许在导入导出时被静默丢弃。
+
 ### 导入策略
 
 - 不做半自动合并
@@ -299,6 +305,7 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 优先覆盖:
 
 - JSON codec roundtrip
+- archive roundtrip preserves directionOverrides
 - archive validator 失败路径
 - 线路保存和时刻表保存共用校验
 - 导入失败时不落库

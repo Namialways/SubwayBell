@@ -113,7 +113,7 @@ class SubwayDataRepositoryTimetableEditorTest {
         val result = repository.saveTimetableDraft(
             "line-1",
             draft(
-                profiles = listOf(profile("workday")),
+                profiles = listOf(profile("workday", name = "Should Not Persist")),
                 segments = collidingSegments,
             ),
         )
@@ -121,6 +121,7 @@ class SubwayDataRepositoryTimetableEditorTest {
         assertTrue(result is SaveTimetableResult.Failure)
         val failure = result as SaveTimetableResult.Failure
         assertTrue(failure.errors.any { it.code == TimetableValidationErrorCode.DuplicateSegmentId })
+        assertEquals("Workday", repository.getTimetableProfiles().single().name)
         assertEquals(listOf(100, 100), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.durationSeconds })
         assertEquals(listOf(300, 300), repository.getTimetableSegments().filter { it.lineId == "line-2" }.map { it.durationSeconds })
         assertEquals(setOf("seg-line-1-workday-a-b", "seg-line-1-workday-b-a"), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.segmentId }.toSet())

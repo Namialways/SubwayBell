@@ -121,19 +121,19 @@ abstract class SubwayBellDao {
     abstract suspend fun insertTimetableProfiles(profiles: List<TimetableProfileEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertTimetableProfilesIgnore(profiles: List<TimetableProfileEntity>)
+    abstract suspend fun insertTimetableProfilesIgnore(profiles: List<TimetableProfileEntity>): List<Long>
 
     @Update
-    abstract suspend fun updateTimetableProfiles(profiles: List<TimetableProfileEntity>)
+    abstract suspend fun updateTimetableProfiles(profiles: List<TimetableProfileEntity>): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertTimetableSegments(segments: List<TimetableSegmentEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertTimetableSegmentsIgnore(segments: List<TimetableSegmentEntity>)
+    abstract suspend fun insertTimetableSegmentsIgnore(segments: List<TimetableSegmentEntity>): List<Long>
 
     @Update
-    abstract suspend fun updateTimetableSegments(segments: List<TimetableSegmentEntity>)
+    abstract suspend fun updateTimetableSegments(segments: List<TimetableSegmentEntity>): Int
 
     @Query(
         """
@@ -155,7 +155,7 @@ abstract class SubwayBellDao {
         toStationId: String,
         direction: String,
         durationSeconds: Int,
-    )
+    ): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertRoutePresets(routes: List<RoutePresetEntity>)

@@ -108,10 +108,7 @@ class SubwayDataRepository(
         dao.getTimetableSegments(lineId, profileId).map { SubwayArchiveMapper.run { it.toDomain() } }
 
     suspend fun loadTimetableDraft(lineId: String): TimetableEditorDraft =
-        TimetableEditorDraft(
-            profiles = dao.getTimetableProfiles().map { it.toDraft() },
-            segments = dao.getTimetableSegmentsForLine(lineId).map { it.toDraft() },
-        )
+        loadTimetableDraftFromDao(lineId)
 
     suspend fun getRoutePresets(): List<RoutePreset> =
         dao.getRoutePresets().map { route ->
@@ -294,76 +291,77 @@ class SubwayDataRepository(
     }
 
     suspend fun saveTimetableDraft(lineId: String, draft: TimetableEditorDraft): SaveTimetableResult {
-        val lineDraft = buildTimetableLineDraft(lineId)
-            ?: return SaveTimetableResult.Failure(
-                listOf(
-                    TimetableValidationError(
-                        code = TimetableValidationErrorCode.MissingLineId,
-                        message = "Line $lineId not found",
+        return try {
+            database.withTransaction {
+                val lineDraft = buildTimetableLineDraft(lineId)
+                    ?: return@withTransaction SaveTimetableResult.Failure(listOf(missingLineError(lineId)))
+                val validation = timetableEditorValidator.validateForSave(draft, listOf(lineDraft))
+                if (validation is SaveTimetableResult.Failure) {
+                    return@withTransaction validation
+                }
+                val normalized = (validation as SaveTimetableResult.Success).draft
+                val profileEntities = normalized.profiles.map { it.toEntity() }
+                val segmentEntities = normalized.segments.map { it.toEntity() }
+                val segmentIds = segmentEntities.mapTo(mutableSetOf()) { it.segmentId }
+                val profileIds = profileEntities.mapTo(mutableSetOf()) { it.profileId }
+                val existingSegments = dao.getTimetableSegmentsForLine(lineId)
+                val existingSegmentIds = existingSegments.mapTo(mutableSetOf()) { it.segmentId }
+                val existingProfileIdsForLine = existingSegments.mapTo(mutableSetOf()) { it.profileId }
+                val staleSegmentIds = existingSegmentIds - segmentIds
+
+                val foreignSegmentId = dao.getTimetableSegments()
+                    .firstOrNull { it.segmentId in segmentIds && it.lineId != lineId }
+                if (foreignSegmentId != null) {
+                    return@withTransaction SaveTimetableResult.Failure(listOf(duplicateForeignSegmentError(foreignSegmentId)))
+                }
+
+                if (staleSegmentIds.isNotEmpty()) {
+                    dao.deleteTimetableSegmentsForLineByIds(lineId, staleSegmentIds.toList())
+                }
+
+                val profileInsertResults = dao.insertTimetableProfilesIgnore(profileEntities)
+                val profileUpdateCount = dao.updateTimetableProfiles(profileEntities)
+                if (profileInsertResults.size != profileEntities.size || profileUpdateCount != profileEntities.size) {
+                    throw TimetableWriteRollback(writeCountError("profile"))
+                }
+
+                val segmentInsertResults = dao.insertTimetableSegmentsIgnore(segmentEntities)
+                if (segmentInsertResults.size != segmentEntities.size) {
+                    throw TimetableWriteRollback(writeCountError("segment"))
+                }
+                segmentEntities.zip(segmentInsertResults).forEach { (segment, insertResult) ->
+                    val updateCount = dao.updateTimetableSegmentForLine(
+                        segmentId = segment.segmentId,
                         lineId = lineId,
-                    ),
-                ),
-            )
-        val validation = timetableEditorValidator.validateForSave(draft, listOf(lineDraft))
-        if (validation is SaveTimetableResult.Failure) {
-            return validation
+                        profileId = segment.profileId,
+                        fromStationId = segment.fromStationId,
+                        toStationId = segment.toStationId,
+                        direction = segment.direction,
+                        durationSeconds = segment.durationSeconds,
+                    )
+                    if (updateCount != 1) {
+                        throw TimetableWriteRollback(
+                            writeCountError(
+                                entityType = "segment",
+                                entityId = segment.segmentId,
+                                inserted = insertResult != -1L,
+                            ),
+                        )
+                    }
+                }
+
+                val profileIdsToCheck = (existingProfileIdsForLine + profileIds).filter {
+                    dao.countTimetableSegmentsForProfile(it) == 0
+                }
+                if (profileIdsToCheck.isNotEmpty()) {
+                    dao.deleteTimetableProfilesByIds(profileIdsToCheck)
+                }
+
+                SaveTimetableResult.Success(loadTimetableDraftFromDao(lineId))
+            }
+        } catch (error: TimetableWriteRollback) {
+            SaveTimetableResult.Failure(listOf(error.validationError))
         }
-        val normalized = (validation as SaveTimetableResult.Success).draft
-
-        val profileEntities = normalized.profiles.map { it.toEntity() }
-        val segmentEntities = normalized.segments.map { it.toEntity() }
-        val segmentIds = segmentEntities.mapTo(mutableSetOf()) { it.segmentId }
-        val profileIds = profileEntities.mapTo(mutableSetOf()) { it.profileId }
-        val foreignSegmentId = dao.getTimetableSegments()
-            .firstOrNull { it.segmentId in segmentIds && it.lineId != lineId }
-        if (foreignSegmentId != null) {
-            return SaveTimetableResult.Failure(
-                listOf(
-                    TimetableValidationError(
-                        code = TimetableValidationErrorCode.DuplicateSegmentId,
-                        message = "Segment ${foreignSegmentId.segmentId} already belongs to lineId ${foreignSegmentId.lineId}",
-                        entityId = foreignSegmentId.segmentId,
-                        lineId = foreignSegmentId.lineId,
-                        profileId = foreignSegmentId.profileId,
-                    ),
-                ),
-            )
-        }
-
-        database.withTransaction {
-            val existingSegments = dao.getTimetableSegmentsForLine(lineId)
-            val existingSegmentIds = existingSegments.mapTo(mutableSetOf()) { it.segmentId }
-            val existingProfileIdsForLine = existingSegments.mapTo(mutableSetOf()) { it.profileId }
-            val staleSegmentIds = existingSegmentIds - segmentIds
-
-            if (staleSegmentIds.isNotEmpty()) {
-                dao.deleteTimetableSegmentsForLineByIds(lineId, staleSegmentIds.toList())
-            }
-
-            dao.insertTimetableProfilesIgnore(profileEntities)
-            dao.updateTimetableProfiles(profileEntities)
-            dao.insertTimetableSegmentsIgnore(segmentEntities)
-            segmentEntities.forEach { segment ->
-                dao.updateTimetableSegmentForLine(
-                    segmentId = segment.segmentId,
-                    lineId = lineId,
-                    profileId = segment.profileId,
-                    fromStationId = segment.fromStationId,
-                    toStationId = segment.toStationId,
-                    direction = segment.direction,
-                    durationSeconds = segment.durationSeconds,
-                )
-            }
-
-            val profileIdsToCheck = (existingProfileIdsForLine + profileIds).filter {
-                dao.countTimetableSegmentsForProfile(it) == 0
-            }
-            if (profileIdsToCheck.isNotEmpty()) {
-                dao.deleteTimetableProfilesByIds(profileIdsToCheck)
-            }
-        }
-
-        return SaveTimetableResult.Success(loadTimetableDraft(lineId))
     }
 
     suspend fun deleteRoutePreset(routeId: String) {
@@ -431,6 +429,45 @@ class SubwayDataRepository(
             stationIdsByOrder = dao.getStationsForLine(lineId)
                 .sortedBy { it.stationOrder }
                 .map { it.stationId },
+        )
+    }
+
+    private suspend fun loadTimetableDraftFromDao(lineId: String): TimetableEditorDraft =
+        TimetableEditorDraft(
+            profiles = dao.getTimetableProfiles().map { it.toDraft() },
+            segments = dao.getTimetableSegmentsForLine(lineId).map { it.toDraft() },
+        )
+
+    private fun missingLineError(lineId: String): TimetableValidationError =
+        TimetableValidationError(
+            code = TimetableValidationErrorCode.MissingLineId,
+            message = "Line $lineId not found",
+            lineId = lineId,
+        )
+
+    private fun duplicateForeignSegmentError(segment: TimetableSegmentEntity): TimetableValidationError =
+        TimetableValidationError(
+            code = TimetableValidationErrorCode.DuplicateSegmentId,
+            message = "Segment ${segment.segmentId} already belongs to lineId ${segment.lineId}",
+            entityId = segment.segmentId,
+            lineId = segment.lineId,
+            profileId = segment.profileId,
+        )
+
+    private fun writeCountError(
+        entityType: String,
+        entityId: String? = null,
+        inserted: Boolean? = null,
+    ): TimetableValidationError {
+        val message = buildString {
+            append("Timetable $entityType write did not affect the expected row")
+            if (entityId != null) append(": ").append(entityId)
+            if (inserted != null) append(" (inserted=").append(inserted).append(")")
+        }
+        return TimetableValidationError(
+            code = TimetableValidationErrorCode.DuplicateSegmentId,
+            message = message,
+            entityId = entityId,
         )
     }
 
@@ -535,4 +572,8 @@ class SubwayDataRepository(
         val stationGroup: StationGroupEntity,
         val station: StationEntity,
     )
+
+    private class TimetableWriteRollback(
+        val validationError: TimetableValidationError,
+    ) : RuntimeException(validationError.message)
 }

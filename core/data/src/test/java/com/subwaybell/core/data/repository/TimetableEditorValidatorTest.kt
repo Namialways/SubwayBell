@@ -16,7 +16,10 @@ class TimetableEditorValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(draft, validLines()).any { it.message.contains("Duplicate profileId") })
+        assertHasError(
+            validator.validate(draft, validLines()),
+            TimetableValidationErrorCode.DuplicateProfileId,
+        )
     }
 
     @Test
@@ -25,7 +28,25 @@ class TimetableEditorValidatorTest {
             segments = validForwardSegments() + validSegment(segmentId = "seg-a-b", fromStationId = "b", toStationId = "c"),
         )
 
-        assertTrue(validator.validate(draft, validLines()).any { it.message.contains("Duplicate segmentId") })
+        assertHasError(
+            validator.validate(draft, validLines()),
+            TimetableValidationErrorCode.DuplicateSegmentId,
+        )
+    }
+
+    @Test
+    fun duplicateSegmentPairsAreRejected() {
+        val draft = validDraft(
+            segments = listOf(
+                validSegment(segmentId = "seg-a-b"),
+                validSegment(segmentId = "seg-a-b-2"),
+            ),
+        )
+
+        assertHasError(
+            validator.validate(draft, validLines()),
+            TimetableValidationErrorCode.DuplicateSegmentPair,
+        )
     }
 
     @Test
@@ -34,7 +55,10 @@ class TimetableEditorValidatorTest {
             profiles = listOf(validProfile(ruleType = TimetableRuleType.fromStoredValue("vacation"))),
         )
 
-        assertTrue(validator.validate(draft, validLines()).any { it.message.contains("invalid ruleType") })
+        assertHasError(
+            validator.validate(draft, validLines()),
+            TimetableValidationErrorCode.InvalidRuleType,
+        )
     }
 
     @Test
@@ -63,10 +87,10 @@ class TimetableEditorValidatorTest {
 
         val errors = validator.validate(draft, validLines())
 
-        assertTrue(errors.any { it.message.contains("missing lineId") })
-        assertTrue(errors.any { it.message.contains("missing profileId") })
-        assertTrue(errors.any { it.message.contains("missing fromStationId") })
-        assertTrue(errors.any { it.message.contains("missing toStationId") })
+        assertHasError(errors, TimetableValidationErrorCode.MissingLineId, lineId = "missing-line")
+        assertHasError(errors, TimetableValidationErrorCode.MissingProfileId, profileId = "missing-profile")
+        assertHasError(errors, TimetableValidationErrorCode.MissingFromStationId, stationId = "missing-from")
+        assertHasError(errors, TimetableValidationErrorCode.MissingToStationId, stationId = "missing-to")
     }
 
     @Test
@@ -75,7 +99,10 @@ class TimetableEditorValidatorTest {
             segments = listOf(validSegment(durationSeconds = 0)),
         )
 
-        assertTrue(validator.validate(draft, validLines()).any { it.message.contains("non-positive duration") })
+        assertHasError(
+            validator.validate(draft, validLines()),
+            TimetableValidationErrorCode.NonPositiveDuration,
+        )
     }
 
     @Test
@@ -93,8 +120,19 @@ class TimetableEditorValidatorTest {
 
         val errors = validator.validate(draft, validLines())
 
-        assertTrue(errors.any { it.message.contains("backward") && it.message.contains("c -> b") })
-        assertTrue(errors.any { it.message.contains("Unexpected backward") && it.message.contains("c -> a") })
+        assertHasError(
+            errors,
+            TimetableValidationErrorCode.MissingSegmentPair,
+            lineId = "line-1",
+            profileId = "workday",
+        )
+        assertHasError(
+            errors,
+            TimetableValidationErrorCode.UnexpectedSegmentPair,
+            lineId = "line-1",
+            profileId = "workday",
+            stationId = "c",
+        )
     }
 
     @Test
@@ -104,7 +142,13 @@ class TimetableEditorValidatorTest {
             validLines(isLoop = true),
         )
 
-        assertTrue(errors.any { it.message.contains("forward") && it.message.contains("c -> a") })
+        assertHasError(
+            errors,
+            TimetableValidationErrorCode.MissingSegmentPair,
+            lineId = "line-1",
+            profileId = "workday",
+            stationId = "c",
+        )
     }
 
     @Test
@@ -136,8 +180,11 @@ class TimetableEditorValidatorTest {
 
         assertTrue(result is SaveTimetableResult.Failure)
         val failure = result as SaveTimetableResult.Failure
-        assertEquals(TimetableValidationErrorCode.DuplicateProfileId, failure.errors.first().code)
-        assertTrue(failure.errors.first().message.contains("Duplicate profileId"))
+        val duplicateProfileError = failure.errors.first {
+            it.code == TimetableValidationErrorCode.DuplicateProfileId
+        }
+        assertEquals("workday", duplicateProfileError.entityId)
+        assertEquals("workday", duplicateProfileError.profileId)
     }
 
     private fun validDraft(
@@ -188,4 +235,23 @@ class TimetableEditorValidatorTest {
             stationIdsByOrder = listOf("a", "b", "c"),
         ),
     )
+
+    private fun assertHasError(
+        errors: List<TimetableValidationError>,
+        code: TimetableValidationErrorCode,
+        entityId: String? = null,
+        lineId: String? = null,
+        profileId: String? = null,
+        stationId: String? = null,
+    ) {
+        assertTrue(
+            errors.any {
+                it.code == code &&
+                    (entityId == null || it.entityId == entityId) &&
+                    (lineId == null || it.lineId == lineId) &&
+                    (profileId == null || it.profileId == profileId) &&
+                    (stationId == null || it.stationId == stationId)
+            },
+        )
+    }
 }

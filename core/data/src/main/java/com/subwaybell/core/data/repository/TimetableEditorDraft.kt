@@ -34,6 +34,7 @@ data class TimetableValidationError(
 enum class TimetableValidationErrorCode {
     DuplicateProfileId,
     DuplicateSegmentId,
+    DuplicateSegmentPair,
     InvalidRuleType,
     MissingLineId,
     MissingProfileId,

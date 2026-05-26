@@ -143,6 +143,7 @@ class TimetableEditorValidator {
                     },
                     message = "Duplicate $label: $it",
                     entityId = it,
+                    profileId = if (label == "profileId") it else null,
                 )
             }
     }
@@ -168,8 +169,21 @@ class TimetableEditorValidator {
                     }
                     if (segments.isEmpty()) return@forEach
 
+                    val pairCounts = segments.groupingBy { it.fromStationId to it.toStationId }.eachCount()
+                    pairCounts.filterValues { it > 1 }.forEach { (pair, _) ->
+                        addError(
+                            code = TimetableValidationErrorCode.DuplicateSegmentPair,
+                            message = "Duplicate $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                                "${pair.first} -> ${pair.second}",
+                            lineId = line.lineId,
+                            profileId = profileId,
+                            stationId = pair.first,
+                            entityId = "${line.lineId}|$profileId|$direction|${pair.first}|${pair.second}",
+                        )
+                    }
+
                     val expectedPairs = line.expectedPairs(direction)
-                    val actualPairs = segments.map { it.fromStationId to it.toStationId }.toSet()
+                    val actualPairs = pairCounts.keys
 
                     expectedPairs.forEach { pair ->
                         if (pair !in actualPairs) {

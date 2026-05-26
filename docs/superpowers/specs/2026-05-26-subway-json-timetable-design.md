@@ -53,18 +53,20 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 - `transferRelations`
 - `timetableProfiles`
 - `timetableSegments`
+- `directionOverrides`
 - `routePresets`
 
 这份设计不再另起新格式，而是继续扩展同一个 `SubwayBellArchive`。
 
 ### 顶层含义
 
-- `settings`: 全局提醒设置、定位节奏、日历模式
+- `settings`: 全局提醒设置、定位节奏、日历模式、换乘/终点定位矫正开关
 - `stationGroups`: 物理站点组
 - `lines`: 线路及其顺序站点
 - `transferRelations`: 换乘关系
 - `timetableProfiles`: 工作日 / 周末 / 节假日 / 特殊日的时刻表组
 - `timetableSegments`: 某条线路、某个 profile 下的相邻站段耗时
+- `directionOverrides`: 运行时手动确认过的方向记忆
 - `routePresets`: 常用通勤路线组合
 
 ### 字段原则
@@ -129,6 +131,14 @@ flowchart LR
 
 UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定字符串。
 
+运行时选 profile 时:
+
+- `calendarMode` 先决定期望 profile
+- 找不到严格匹配时回退到 `isDefault = true`
+- 仍找不到时取第一条 profile
+- `weekday` 和 `workday` 视为同一个工作日语义的可导入别名，导入后归一为同一 ruleType
+- 每个 ruleType 最多有一个 `isDefault = true`
+
 ### 站段规则
 
 `timetableSegments` 表示某条线路在某个 profile 下的相邻站点耗时。
@@ -139,6 +149,13 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 - 每条站段显示 `fromStationId -> toStationId`
 - `direction` 明确保存为 `forward/backward`
 - `durationSeconds` 可编辑
+- 对同一条线同一个 profile，forward 与 backward 两个方向都要能够拼成完整连续链；如果是环线，最后一个站段必须闭合到起点
+
+### 环线与支线
+
+- 环线仍按线路已有站序展开，编辑器只负责顺序站段，不额外引入环形画布
+- 支线 v1 仍保持 `branchType` 只读，不在时刻表页新增分支拓扑编辑
+- 如果一条线本身有歧义，编辑器仍按已保存的站序编辑单条 traversal path，真正的方向确认留给运行时 `DirectionResolver`
 
 不建议在 v1 里做:
 
@@ -192,8 +209,14 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 1. 读取 JSON
 2. 反序列化为 `SubwayBellArchive`
 3. 用统一 validator 校验
-4. 校验通过后整包替换数据库
+4. 校验通过后通过 `SubwayArchiveRepository` 执行整包替换
 5. 校验失败则不落库
+
+导入必须对用户表现为原子操作:
+
+- 不能出现“线路已写入，但 settings 还没写入”的可见半成品
+- 如果底层存储不是单一事务，就必须引入恢复标记或等价机制，保证下一次启动时能识别未完成导入
+- 导出必须只读取一致快照，不能拼接半次导入的 Room 和 Settings 状态
 
 ### 导入策略
 
@@ -217,6 +240,7 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 - `radiusMeters > 0`
 - `latitude` / `longitude` 要么同时有值，要么同时为空
 - `branchType` v1 只读继承
+- `layoutMode` 必须合法
 
 ### 时刻表部分
 

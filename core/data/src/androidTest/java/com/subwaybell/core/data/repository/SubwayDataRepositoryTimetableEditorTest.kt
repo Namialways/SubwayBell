@@ -98,8 +98,9 @@ class SubwayDataRepositoryTimetableEditorTest {
     @Test
     fun saveTimetableDraftFailsBeforeWritingWhenSegmentIdBelongsToAnotherLine() = runBlocking {
         seedLines()
-        seedProfiles("workday")
+        seedProfiles("workday", "weekend")
         seedLineSegments("line-1", "workday", 100)
+        seedLineSegments("line-1", "weekend", 120)
         seedLineSegments("line-2", "workday", 300)
 
         val collidingSegments = bidirectionalSegments("line-1", "workday", durationSeconds = 150).map {
@@ -121,10 +122,20 @@ class SubwayDataRepositoryTimetableEditorTest {
         assertTrue(result is SaveTimetableResult.Failure)
         val failure = result as SaveTimetableResult.Failure
         assertTrue(failure.errors.any { it.code == TimetableValidationErrorCode.DuplicateSegmentId })
-        assertEquals("Workday", repository.getTimetableProfiles().single().name)
-        assertEquals(listOf(100, 100), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.durationSeconds })
+        assertEquals(setOf("workday", "weekend"), repository.getTimetableProfiles().map { it.profileId }.toSet())
+        assertEquals(4, repository.getTimetableSegments().filter { it.lineId == "line-1" }.size)
+        assertEquals(listOf(100, 100), repository.getTimetableSegments().filter { it.lineId == "line-1" && it.profileId == "workday" }.map { it.durationSeconds })
+        assertEquals(listOf(120, 120), repository.getTimetableSegments().filter { it.lineId == "line-1" && it.profileId == "weekend" }.map { it.durationSeconds })
         assertEquals(listOf(300, 300), repository.getTimetableSegments().filter { it.lineId == "line-2" }.map { it.durationSeconds })
-        assertEquals(setOf("seg-line-1-workday-a-b", "seg-line-1-workday-b-a"), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.segmentId }.toSet())
+        assertEquals(
+            setOf(
+                "seg-line-1-workday-a-b",
+                "seg-line-1-workday-b-a",
+                "seg-line-1-weekend-a-b",
+                "seg-line-1-weekend-b-a",
+            ),
+            repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.segmentId }.toSet(),
+        )
     }
 
     @Test

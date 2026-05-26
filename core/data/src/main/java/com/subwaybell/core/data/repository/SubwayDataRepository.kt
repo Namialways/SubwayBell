@@ -307,7 +307,6 @@ class SubwayDataRepository(
                 val existingSegments = dao.getTimetableSegmentsForLine(lineId)
                 val existingSegmentIds = existingSegments.mapTo(mutableSetOf()) { it.segmentId }
                 val existingProfileIdsForLine = existingSegments.mapTo(mutableSetOf()) { it.profileId }
-                val staleSegmentIds = existingSegmentIds - segmentIds
 
                 val foreignSegmentId = dao.getTimetableSegments()
                     .firstOrNull { it.segmentId in segmentIds && it.lineId != lineId }
@@ -315,21 +314,19 @@ class SubwayDataRepository(
                     return@withTransaction SaveTimetableResult.Failure(listOf(duplicateForeignSegmentError(foreignSegmentId)))
                 }
 
+                val staleSegmentIds = existingSegmentIds - segmentIds
                 if (staleSegmentIds.isNotEmpty()) {
                     dao.deleteTimetableSegmentsForLineByIds(lineId, staleSegmentIds.toList())
                 }
 
-                val profileInsertResults = dao.insertTimetableProfilesIgnore(profileEntities)
+                dao.insertTimetableProfilesIgnore(profileEntities)
                 val profileUpdateCount = dao.updateTimetableProfiles(profileEntities)
-                if (profileInsertResults.size != profileEntities.size || profileUpdateCount != profileEntities.size) {
+                if (profileUpdateCount != profileEntities.size) {
                     throw TimetableWriteRollback(writeCountError("profile"))
                 }
 
-                val segmentInsertResults = dao.insertTimetableSegmentsIgnore(segmentEntities)
-                if (segmentInsertResults.size != segmentEntities.size) {
-                    throw TimetableWriteRollback(writeCountError("segment"))
-                }
-                segmentEntities.zip(segmentInsertResults).forEach { (segment, insertResult) ->
+                dao.insertTimetableSegmentsIgnore(segmentEntities)
+                segmentEntities.forEach { segment ->
                     val updateCount = dao.updateTimetableSegmentForLine(
                         segmentId = segment.segmentId,
                         lineId = lineId,
@@ -344,7 +341,6 @@ class SubwayDataRepository(
                             writeCountError(
                                 entityType = "segment",
                                 entityId = segment.segmentId,
-                                inserted = insertResult != -1L,
                             ),
                         )
                     }
@@ -457,12 +453,10 @@ class SubwayDataRepository(
     private fun writeCountError(
         entityType: String,
         entityId: String? = null,
-        inserted: Boolean? = null,
     ): TimetableValidationError {
         val message = buildString {
             append("Timetable $entityType write did not affect the expected row")
             if (entityId != null) append(": ").append(entityId)
-            if (inserted != null) append(" (inserted=").append(inserted).append(")")
         }
         return TimetableValidationError(
             code = TimetableValidationErrorCode.DuplicateSegmentId,

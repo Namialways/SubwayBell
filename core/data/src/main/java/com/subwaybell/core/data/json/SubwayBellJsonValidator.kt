@@ -2,9 +2,16 @@ package com.subwaybell.core.data.json
 
 import com.subwaybell.core.data.repository.LineEditorNodeInput
 import com.subwaybell.core.data.repository.LineEditorValidator
+import com.subwaybell.core.data.repository.TimetableEditorDraft
+import com.subwaybell.core.data.repository.TimetableEditorLineDraft
+import com.subwaybell.core.data.repository.TimetableEditorValidator
+import com.subwaybell.core.data.repository.TimetableProfileDraft
+import com.subwaybell.core.data.repository.TimetableRuleType
+import com.subwaybell.core.data.repository.TimetableSegmentDraft
 
 class SubwayBellJsonValidator {
     private val lineEditorValidator = LineEditorValidator()
+    private val timetableEditorValidator = TimetableEditorValidator()
 
     fun validate(archive: SubwayBellArchive): List<String> = buildList {
         if (archive.schemaVersion !in SUPPORTED_SCHEMA_VERSIONS) {
@@ -16,8 +23,6 @@ class SubwayBellJsonValidator {
         addDuplicateErrors("stationGroupId", archive.stationGroups.map { it.stationGroupId })
         addDuplicateErrors("lineId", archive.lines.map { it.lineId })
         addDuplicateErrors("transferId", archive.transferRelations.map { it.transferId })
-        addDuplicateErrors("profileId", archive.timetableProfiles.map { it.profileId })
-        addDuplicateErrors("segmentId", archive.timetableSegments.map { it.segmentId })
         addDuplicateErrors("overrideId", archive.directionOverrides.map { it.overrideId })
         addDuplicateErrors(
             "directionOverride",
@@ -70,38 +75,10 @@ class SubwayBellJsonValidator {
             }
         }
 
-        val profileIds = archive.timetableProfiles.map { it.profileId }.toSet()
-        archive.timetableProfiles.forEach { profile ->
-            if (profile.ruleType.lowercase() !in VALID_RULE_TYPES) {
-                add("Profile ${profile.profileId} has invalid ruleType ${profile.ruleType}")
-            }
-        }
-        archive.timetableSegments.forEach { segment ->
-            if (segment.direction.lowercase() !in VALID_DIRECTIONS) {
-                add("Segment ${segment.segmentId} has invalid direction ${segment.direction}")
-            }
-            if (segment.lineId !in lineIds) {
-                add("Segment ${segment.segmentId} references missing lineId ${segment.lineId}")
-            }
-            if (segment.profileId !in profileIds) {
-                add("Segment ${segment.segmentId} references missing profileId ${segment.profileId}")
-            }
-            if (segment.fromStationId !in stationIds) {
-                add("Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId}")
-            }
-            if (segment.toStationId !in stationIds) {
-                add("Segment ${segment.segmentId} references missing toStationId ${segment.toStationId}")
-            }
-            if (stationLineIds[segment.fromStationId] != null && stationLineIds[segment.fromStationId] != segment.lineId) {
-                add("Segment ${segment.segmentId} fromStationId ${segment.fromStationId} is not on lineId ${segment.lineId}")
-            }
-            if (stationLineIds[segment.toStationId] != null && stationLineIds[segment.toStationId] != segment.lineId) {
-                add("Segment ${segment.segmentId} toStationId ${segment.toStationId} is not on lineId ${segment.lineId}")
-            }
-            if (segment.durationSeconds <= 0) {
-                add("Segment ${segment.segmentId} has non-positive duration")
-            }
-        }
+        timetableEditorValidator.validate(
+            archive.toTimetableEditorDraft(),
+            archive.lines.map { it.toTimetableEditorLineDraft() },
+        ).forEach(::add)
 
         archive.directionOverrides.forEach { override ->
             if (override.selectedDirection.lowercase() !in VALID_DIRECTIONS) {
@@ -137,8 +114,6 @@ class SubwayBellJsonValidator {
                 add("Route ${route.routeId} references missing endStationId ${route.endStationId}")
             }
         }
-
-        validateTimetableConnectivity(archive).forEach(::add)
     }
 
     private fun validateSettings(settings: ArchiveSettings): List<String> = buildList {
@@ -168,40 +143,43 @@ class SubwayBellJsonValidator {
             .forEach { add("Duplicate $label: $it") }
     }
 
-    private fun validateTimetableConnectivity(archive: SubwayBellArchive): List<String> = buildList {
-        archive.lines.forEach { line ->
-            val orderedStationIds = line.stations.sortedBy { it.order }.map { it.stationId }
-            if (orderedStationIds.size < 2) return@forEach
-
-            archive.timetableProfiles.forEach { profile ->
-                val forwardPairs = archive.timetableSegments
-                    .filter {
-                        it.lineId == line.lineId &&
-                            it.profileId == profile.profileId &&
-                        it.direction.lowercase() == "forward"
-                    }
-                    .map { it.fromStationId to it.toStationId }
-                    .toSet()
-
-                if (forwardPairs.isNotEmpty()) {
-                    orderedStationIds.zipWithNext().forEach { pair ->
-                        if (pair !in forwardPairs) {
-                            add("Missing forward timetable segment for line ${line.lineId}: ${pair.first} -> ${pair.second}")
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private companion object {
         val SUPPORTED_SCHEMA_VERSIONS = setOf(1, 2)
         val VALID_ALERT_MODES = setOf("vibrate", "sound")
         val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
-        val VALID_RULE_TYPES = setOf("weekday", "workday", "weekend", "holiday", "special")
         val VALID_DIRECTIONS = setOf("forward", "backward")
     }
 }
+
+private fun SubwayBellArchive.toTimetableEditorDraft(): TimetableEditorDraft =
+    TimetableEditorDraft(
+        profiles = timetableProfiles.map {
+            TimetableProfileDraft(
+                profileId = it.profileId,
+                name = it.name,
+                ruleType = TimetableRuleType.fromStoredValue(it.ruleType),
+                isDefault = it.isDefault,
+            )
+        },
+        segments = timetableSegments.map {
+            TimetableSegmentDraft(
+                segmentId = it.segmentId,
+                lineId = it.lineId,
+                profileId = it.profileId,
+                fromStationId = it.fromStationId,
+                toStationId = it.toStationId,
+                direction = it.direction,
+                durationSeconds = it.durationSeconds,
+            )
+        },
+    )
+
+private fun ArchiveLine.toTimetableEditorLineDraft(): TimetableEditorLineDraft =
+    TimetableEditorLineDraft(
+        lineId = lineId,
+        isLoop = isLoop,
+        stationIdsByOrder = stations.sortedBy { it.order }.map { it.stationId },
+    )
 
 private fun ArchiveStation.toLineEditorNodeInput(): LineEditorNodeInput =
     ArchiveStationLineEditorNodeInput(

@@ -142,6 +142,65 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun timetableRuleTypeWorkdayAliasPassesJsonValidation() {
+        val archive = validArchive().copy(
+            timetableProfiles = listOf(validArchive().timetableProfiles.first().copy(ruleType = "workday")),
+        )
+
+        assertTrue(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun backwardTimetableConnectivityIsValidatedInJsonArchive() {
+        val source = validArchive()
+        val archive = source.copy(
+            timetableSegments = source.timetableSegments + ArchiveTimetableSegment(
+                segmentId = "seg-c-a",
+                lineId = "line-1",
+                profileId = "workday",
+                fromStationId = "line-1-c",
+                toStationId = "line-1-a",
+                direction = "backward",
+                durationSeconds = 120,
+            ),
+        )
+
+        val errors = validator.validate(archive)
+
+        assertTrue(errors.any { it.contains("backward") && it.contains("line-1-c -> line-1-b") })
+        assertTrue(errors.any { it.contains("Unexpected backward") && it.contains("line-1-c -> line-1-a") })
+    }
+
+    @Test
+    fun circularTimetableConnectivityMustCloseInJsonArchive() {
+        val source = validArchive()
+        val archive = source.copy(
+            lines = listOf(source.lines.first().copy(isLoop = true)),
+        )
+
+        assertTrue(validator.validate(archive).any { it.contains("forward") && it.contains("line-1-c -> line-1-a") })
+    }
+
+    @Test
+    fun stableTimetableRuleTypesPassJsonValidationWithoutBeingRejected() {
+        val source = validArchive()
+        val stableProfiles = listOf("weekday", "weekend", "holiday", "special").map { ruleType ->
+            source.timetableProfiles.first().copy(profileId = ruleType, ruleType = ruleType)
+        }
+        val stableSegments = stableProfiles.flatMap { profile ->
+            source.timetableSegments.map { segment ->
+                segment.copy(segmentId = "${profile.profileId}-${segment.segmentId}", profileId = profile.profileId)
+            }
+        }
+        val archive = source.copy(
+            timetableProfiles = stableProfiles,
+            timetableSegments = stableSegments,
+        )
+
+        assertTrue(validator.validate(archive).isEmpty())
+    }
+
+    @Test
     fun invalidDirectionOverrideDirectionFails() {
         val source = validArchive()
         val archive = source.copy(

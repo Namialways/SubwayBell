@@ -1,7 +1,7 @@
 package com.subwaybell.core.data.json
 
 fun validArchive() = SubwayBellArchive(
-    schemaVersion = 1,
+    schemaVersion = 2,
     exportedAt = "2026-05-25T00:00:00+08:00",
     settings = ArchiveSettings(
         advanceStationCount = 1,

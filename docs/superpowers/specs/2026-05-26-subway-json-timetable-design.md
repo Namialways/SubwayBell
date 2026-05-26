@@ -47,6 +47,7 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 
 当前 archive 已经包含这些顶层块:
 
+- `exportedAt`
 - `settings`
 - `stationGroups`
 - `lines`
@@ -60,9 +61,11 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 
 `directionOverrides` 也属于 archive 的正式组成部分，不是只存在于运行时的临时记忆。
 这意味着导入/导出、备份/恢复都要保留它；旧 archive 如果没有这个字段，按空列表处理。
+`exportedAt` 是导出时写入的时间戳元数据，只用于记录文件生成时间，不参与业务状态计算；导入时保留原值，导出时由调用方传入。
 
 ### 顶层含义
 
+- `exportedAt`: 导出文件时间戳
 - `settings`: 全局提醒设置、定位节奏、日历模式、换乘/终点定位矫正开关
 - `stationGroups`: 物理站点组
 - `lines`: 线路及其顺序站点
@@ -79,6 +82,8 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 - GUI 和 JSON 用同一套字段名映射
 - `schemaVersion` 必须保留
 - 增加新 archive 字段时必须同步更新 `schemaVersion`
+- 当前新导出使用 `schemaVersion = 2`
+- 导入兼容 `schemaVersion = 1` 的旧 archive；如果旧 archive 缺少 `directionOverrides`，按空列表处理
 - `ignoreUnknownKeys` 保持关闭，导入要严格
 
 ## 4. 结构关系
@@ -261,6 +266,17 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 - `durationSeconds > 0`
 - 同一条线同一 profile 同一方向下，不允许重复同一对站点
 
+### 方向覆盖部分
+
+`directionOverrides` 也必须做引用完整性校验:
+
+- `overrideId` 唯一
+- `lineId`、`fromStationId`、`toStationId` 都必须引用存在对象
+- `fromStationId` 和 `toStationId` 必须都属于 `lineId`
+- `selectedDirection` 必须合法
+- 同一条线下同一组 `lineId` + `fromStationId` + `toStationId` 不允许重复
+- 发现悬空、过期或指向不存在对象的方向覆盖时，导入必须失败，不能静默丢弃
+
 ### 依赖影响
 
 当线路删除或站点删除时，要重新计算影响摘要:
@@ -306,6 +322,7 @@ UI 上可以显示中文标签，但底层仍然保持可导入导出的稳定�
 
 - JSON codec roundtrip
 - archive roundtrip preserves directionOverrides
+- archive validator rejects dangling directionOverrides
 - archive validator 失败路径
 - 线路保存和时刻表保存共用校验
 - 导入失败时不落库

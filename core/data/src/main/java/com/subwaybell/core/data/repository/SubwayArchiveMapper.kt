@@ -38,7 +38,7 @@ import com.subwaybell.core.domain.model.TransferRelation
 import com.subwaybell.core.domain.model.TravelDirection
 
 object SubwayArchiveMapper {
-    private const val SchemaVersion = 1
+    private const val SchemaVersion = 2
 
     fun archiveToEntities(archive: SubwayBellArchive): SubwayDataEntities {
         val lines = archive.lines.map {

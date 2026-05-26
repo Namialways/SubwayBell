@@ -13,7 +13,7 @@ class SubwayBellJsonCodecTest {
 
         val decoded = codec.decode(codec.encode(archive))
 
-        assertEquals(1, decoded.schemaVersion)
+        assertEquals(2, decoded.schemaVersion)
         assertEquals(archive.exportedAt, decoded.exportedAt)
         assertEquals(archive.settings, decoded.settings)
         assertEquals(archive.stationGroups, decoded.stationGroups)
@@ -31,6 +31,22 @@ class SubwayBellJsonCodecTest {
 
         assertTrue(encoded.contains("\"exportedAt\""))
         assertTrue(encoded.contains("\"directionOverrides\""))
+    }
+
+    @Test
+    fun legacyArchiveWithoutDirectionOverridesDecodesWithEmptyList() {
+        val legacyJson = codec.encode(validArchive().copy(schemaVersion = 1)).replace(
+            Regex(
+                pattern = ",\\n\\s+\"directionOverrides\": \\[.*?\\],\\n\\s+\"routePresets\":",
+                options = setOf(RegexOption.DOT_MATCHES_ALL),
+            ),
+            ",\n  \"routePresets\":",
+        )
+
+        val decoded = codec.decode(legacyJson)
+
+        assertEquals(1, decoded.schemaVersion)
+        assertEquals(emptyList<ArchiveDirectionOverride>(), decoded.directionOverrides)
     }
 
     @Test

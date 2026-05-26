@@ -7,7 +7,7 @@ class SubwayBellJsonValidator {
     private val lineEditorValidator = LineEditorValidator()
 
     fun validate(archive: SubwayBellArchive): List<String> = buildList {
-        if (archive.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
+        if (archive.schemaVersion !in SUPPORTED_SCHEMA_VERSIONS) {
             add("Unsupported schemaVersion: ${archive.schemaVersion}")
         }
 
@@ -18,6 +18,11 @@ class SubwayBellJsonValidator {
         addDuplicateErrors("transferId", archive.transferRelations.map { it.transferId })
         addDuplicateErrors("profileId", archive.timetableProfiles.map { it.profileId })
         addDuplicateErrors("segmentId", archive.timetableSegments.map { it.segmentId })
+        addDuplicateErrors("overrideId", archive.directionOverrides.map { it.overrideId })
+        addDuplicateErrors(
+            "directionOverride",
+            archive.directionOverrides.map { "${it.lineId}|${it.fromStationId}|${it.toStationId}" },
+        )
         addDuplicateErrors("routeId", archive.routePresets.map { it.routeId })
 
         val stationIds = archive.lines.flatMap { it.stations }.map { it.stationId }.toSet()
@@ -98,6 +103,27 @@ class SubwayBellJsonValidator {
             }
         }
 
+        archive.directionOverrides.forEach { override ->
+            if (override.selectedDirection.lowercase() !in VALID_DIRECTIONS) {
+                add("Direction override ${override.overrideId} has invalid selectedDirection ${override.selectedDirection}")
+            }
+            if (override.lineId !in lineIds) {
+                add("Direction override ${override.overrideId} references missing lineId ${override.lineId}")
+            }
+            if (override.fromStationId !in stationIds) {
+                add("Direction override ${override.overrideId} references missing fromStationId ${override.fromStationId}")
+            }
+            if (override.toStationId !in stationIds) {
+                add("Direction override ${override.overrideId} references missing toStationId ${override.toStationId}")
+            }
+            if (stationLineIds[override.fromStationId] != null && stationLineIds[override.fromStationId] != override.lineId) {
+                add("Direction override ${override.overrideId} fromStationId ${override.fromStationId} is not on lineId ${override.lineId}")
+            }
+            if (stationLineIds[override.toStationId] != null && stationLineIds[override.toStationId] != override.lineId) {
+                add("Direction override ${override.overrideId} toStationId ${override.toStationId} is not on lineId ${override.lineId}")
+            }
+        }
+
         archive.routePresets.forEach { route ->
             if (route.startStationId !in stationIds) {
                 add("Route ${route.routeId} references missing startStationId ${route.startStationId}")
@@ -169,7 +195,7 @@ class SubwayBellJsonValidator {
     }
 
     private companion object {
-        const val SUPPORTED_SCHEMA_VERSION = 1
+        val SUPPORTED_SCHEMA_VERSIONS = setOf(1, 2)
         val VALID_ALERT_MODES = setOf("vibrate", "sound")
         val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
         val VALID_RULE_TYPES = setOf("weekday", "workday", "weekend", "holiday", "special")

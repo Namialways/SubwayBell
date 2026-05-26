@@ -29,6 +29,13 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun legacySchemaVersionPasses() {
+        val archive = validArchive().copy(schemaVersion = 1, directionOverrides = emptyList())
+
+        assertTrue(validator.validate(archive).isEmpty())
+    }
+
+    @Test
     fun missingStationReferenceFails() {
         val archive = validArchive().copy(
             transferRelations = listOf(
@@ -132,6 +139,70 @@ class SubwayBellJsonValidatorTest {
         )
 
         assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun invalidDirectionOverrideDirectionFails() {
+        val source = validArchive()
+        val archive = source.copy(
+            directionOverrides = listOf(source.directionOverrides.first().copy(selectedDirection = "sideways")),
+        )
+
+        assertTrue(validator.validate(archive).any { it.contains("invalid selectedDirection") })
+    }
+
+    @Test
+    fun directionOverrideMissingReferencesFail() {
+        val source = validArchive()
+        val archive = source.copy(
+            directionOverrides = listOf(
+                source.directionOverrides.first().copy(lineId = "missing-line", toStationId = "missing-station"),
+            ),
+        )
+
+        val errors = validator.validate(archive)
+
+        assertTrue(errors.any { it.contains("missing lineId") })
+        assertTrue(errors.any { it.contains("missing toStationId") })
+    }
+
+    @Test
+    fun directionOverrideStationLineMismatchFails() {
+        val source = validArchive()
+        val extraLine = source.lines.first().copy(
+            lineId = "line-2",
+            stations = source.lines.first().stations.map {
+                it.copy(stationId = it.stationId.replace("line-1", "line-2"))
+            },
+        )
+        val archive = source.copy(
+            lines = source.lines + extraLine,
+            directionOverrides = listOf(
+                source.directionOverrides.first().copy(fromStationId = "line-1-a", lineId = "line-2"),
+            ),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun duplicateDirectionOverrideIdsAndKeysFail() {
+        val source = validArchive()
+        val override = source.directionOverrides.first()
+        val archive = source.copy(
+            directionOverrides = listOf(
+                override,
+                override.copy(
+                    overrideId = override.overrideId,
+                    selectedDirection = "backward",
+                ),
+            ),
+        )
+
+        val errors = validator.validate(archive)
+
+        assertTrue(errors.any { it.contains("Duplicate overrideId") })
+        assertTrue(errors.any { it.contains("Duplicate directionOverride") })
     }
 
     @Test

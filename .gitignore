@@ -2,6 +2,7 @@
 build/
 **/build/
 local.properties
+.superpowers/
 
 *.apk
 *.ap_

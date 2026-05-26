@@ -46,6 +46,10 @@ class TimetableEditorValidatorTest {
         assertHasError(
             validator.validate(draft, validLines()),
             TimetableValidationErrorCode.DuplicateSegmentPair,
+            entityId = "line-1|workday|forward|a|b",
+            lineId = "line-1",
+            profileId = "workday",
+            stationId = "a",
         )
     }
 

@@ -30,6 +30,7 @@ data class LineListUiState(
     val lines: List<Line> = emptyList(),
     val selectedLineId: String? = null,
     val errorMessage: String? = null,
+    val confirmation: LineEditorConfirmation? = null,
 ) {
     val isEmpty: Boolean
         get() = !isLoading && lines.isEmpty()

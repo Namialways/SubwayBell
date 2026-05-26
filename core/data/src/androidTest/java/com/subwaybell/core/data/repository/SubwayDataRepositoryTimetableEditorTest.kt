@@ -96,6 +96,37 @@ class SubwayDataRepositoryTimetableEditorTest {
     }
 
     @Test
+    fun saveTimetableDraftFailsBeforeWritingWhenSegmentIdBelongsToAnotherLine() = runBlocking {
+        seedLines()
+        seedProfiles("workday")
+        seedLineSegments("line-1", "workday", 100)
+        seedLineSegments("line-2", "workday", 300)
+
+        val collidingSegments = bidirectionalSegments("line-1", "workday", durationSeconds = 150).map {
+            if (it.direction == "forward") {
+                it.copy(segmentId = "seg-line-2-workday-a-b")
+            } else {
+                it
+            }
+        }
+
+        val result = repository.saveTimetableDraft(
+            "line-1",
+            draft(
+                profiles = listOf(profile("workday")),
+                segments = collidingSegments,
+            ),
+        )
+
+        assertTrue(result is SaveTimetableResult.Failure)
+        val failure = result as SaveTimetableResult.Failure
+        assertTrue(failure.errors.any { it.code == TimetableValidationErrorCode.DuplicateSegmentId })
+        assertEquals(listOf(100, 100), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.durationSeconds })
+        assertEquals(listOf(300, 300), repository.getTimetableSegments().filter { it.lineId == "line-2" }.map { it.durationSeconds })
+        assertEquals(setOf("seg-line-1-workday-a-b", "seg-line-1-workday-b-a"), repository.getTimetableSegments().filter { it.lineId == "line-1" }.map { it.segmentId }.toSet())
+    }
+
+    @Test
     fun removingProfileOrSegmentOnlyAffectsSelectedLine() = runBlocking {
         seedLines()
         seedProfiles("workday", "weekend")

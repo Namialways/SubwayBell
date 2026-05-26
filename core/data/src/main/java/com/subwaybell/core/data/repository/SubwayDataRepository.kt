@@ -314,6 +314,21 @@ class SubwayDataRepository(
         val segmentEntities = normalized.segments.map { it.toEntity() }
         val segmentIds = segmentEntities.mapTo(mutableSetOf()) { it.segmentId }
         val profileIds = profileEntities.mapTo(mutableSetOf()) { it.profileId }
+        val foreignSegmentId = dao.getTimetableSegments()
+            .firstOrNull { it.segmentId in segmentIds && it.lineId != lineId }
+        if (foreignSegmentId != null) {
+            return SaveTimetableResult.Failure(
+                listOf(
+                    TimetableValidationError(
+                        code = TimetableValidationErrorCode.DuplicateSegmentId,
+                        message = "Segment ${foreignSegmentId.segmentId} already belongs to lineId ${foreignSegmentId.lineId}",
+                        entityId = foreignSegmentId.segmentId,
+                        lineId = foreignSegmentId.lineId,
+                        profileId = foreignSegmentId.profileId,
+                    ),
+                ),
+            )
+        }
 
         database.withTransaction {
             val existingSegments = dao.getTimetableSegmentsForLine(lineId)

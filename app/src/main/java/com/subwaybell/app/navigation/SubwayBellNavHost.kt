@@ -52,17 +52,18 @@ fun SubwayBellNavHost() {
         composable(SubwayBellRoute.LineList) {
             LineListScreen(
                 onBack = { navController.popBackStack() },
+                onCreateLine = { navController.navigate(SubwayBellRoute.LineNew) },
                 onOpenLine = { lineId -> navController.navigate(SubwayBellRoute.lineEditor(lineId)) },
             )
+        }
+        composable(SubwayBellRoute.LineNew) {
+            LineEditorScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = SubwayBellRoute.LineEditor,
             arguments = listOf(navArgument(SubwayBellRoute.LineIdArg) { type = NavType.StringType }),
-        ) { entry ->
-            LineEditorScreen(
-                lineId = entry.arguments?.getString(SubwayBellRoute.LineIdArg).orEmpty(),
-                onBack = { navController.popBackStack() },
-            )
+        ) {
+            LineEditorScreen(onBack = { navController.popBackStack() })
         }
         composable(SubwayBellRoute.Settings) {
             SettingsScreen(onBack = { navController.popBackStack() })
@@ -79,6 +80,7 @@ object SubwayBellRoute {
     const val RouteEditor = "routes/{$RouteIdArg}/edit"
     const val LineList = "editor/lines"
     const val LineIdArg = "lineId"
+    const val LineNew = "editor/line/new"
     const val LineEditor = "editor/line/{$LineIdArg}"
     const val Settings = "settings"
 

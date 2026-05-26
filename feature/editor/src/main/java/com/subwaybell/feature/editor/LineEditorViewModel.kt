@@ -151,6 +151,53 @@ class LineEditorViewModel @Inject constructor(
         }
     }
 
+    fun updateSelectedNodeName(name: String) {
+        updateSelectedNode {
+            copy(name = name)
+        }
+    }
+
+    fun updateSelectedNodeStationGroupId(stationGroupId: String) {
+        updateSelectedNode {
+            copy(stationGroupId = stationGroupId)
+        }
+    }
+
+    fun updateSelectedNodeRadius(radius: String) {
+        val parsedRadius = radius.toIntOrNull()
+        if (parsedRadius == null || parsedRadius <= 0) {
+            mutableState.value = mutableState.value.copy(errorMessage = "Radius must be positive")
+            return
+        }
+        updateSelectedNode {
+            copy(radiusMeters = parsedRadius)
+        }
+    }
+
+    fun updateSelectedNodeCoordinates(latitude: String, longitude: String) {
+        if (latitude.isBlank() && longitude.isBlank()) {
+            updateSelectedNode {
+                copy(latitude = null, longitude = null)
+            }
+            return
+        }
+        val parsedLatitude = latitude.toDoubleOrNull()
+        val parsedLongitude = longitude.toDoubleOrNull()
+        if (parsedLatitude == null || parsedLongitude == null) {
+            mutableState.value = mutableState.value.copy(errorMessage = "Coordinates must be a latitude/longitude pair")
+            return
+        }
+        updateSelectedNode {
+            copy(latitude = parsedLatitude, longitude = parsedLongitude)
+        }
+    }
+
+    fun updateSelectedNodeTransferStation(isTransferStation: Boolean) {
+        updateSelectedNode {
+            copy(isTransferStation = isTransferStation)
+        }
+    }
+
     fun save() {
         viewModelScope.launch(dispatcher) {
             val draft = mutableState.value.toDraft(originalBranchType)
@@ -165,7 +212,7 @@ class LineEditorViewModel @Inject constructor(
                             action = LineEditorAction.Save,
                             impact = result.impact,
                         ),
-                        isDirty = false,
+                        isDirty = true,
                         errorMessage = null,
                     )
                 }
@@ -217,6 +264,16 @@ class LineEditorViewModel @Inject constructor(
         }
     }
 
+    fun dismissConfirmation() {
+        pendingAction = null
+        pendingDraft = null
+        pendingLineId = mutableState.value.lineId ?: lineId
+        mutableState.value = mutableState.value.copy(
+            confirmation = null,
+            errorMessage = null,
+        )
+    }
+
     private fun confirmSave() {
         val draft = pendingDraft ?: mutableState.value.toDraft(originalBranchType)
         viewModelScope.launch(dispatcher) {
@@ -224,7 +281,7 @@ class LineEditorViewModel @Inject constructor(
                 is SaveLineResult.Success -> applySavedLine(result.line)
                 is SaveLineResult.RequiresConfirmation -> mutableState.value = mutableState.value.copy(
                     confirmation = LineEditorConfirmation(LineEditorAction.Save, result.impact),
-                    isDirty = false,
+                    isDirty = true,
                     errorMessage = null,
                 )
                 is SaveLineResult.Failure -> mutableState.value = mutableState.value.copy(
@@ -288,6 +345,24 @@ class LineEditorViewModel @Inject constructor(
 
     private fun mutateDraft(block: LineEditorUiState.() -> LineEditorUiState) {
         mutableState.value = mutableState.value.block()
+    }
+
+    private fun updateSelectedNode(block: LineEditorNodeUiState.() -> LineEditorNodeUiState) {
+        mutateDraft {
+            val selected = selectedNodeId ?: return@mutateDraft this
+            val updatedNodes = nodes.map { node ->
+                if (node.nodeId == selected || node.stationId == selected) {
+                    node.block()
+                } else {
+                    node
+                }
+            }
+            copy(
+                nodes = updatedNodes,
+                isDirty = true,
+                errorMessage = null,
+            )
+        }
     }
 
     private fun normalizeNodes(nodes: List<LineEditorNodeUiState>): List<LineEditorNodeUiState> =

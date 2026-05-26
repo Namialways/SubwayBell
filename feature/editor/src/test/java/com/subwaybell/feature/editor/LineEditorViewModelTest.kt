@@ -82,6 +82,34 @@ class LineEditorViewModelTest {
     }
 
     @Test
+    fun updatesSelectedNodeConfiguration() = runTest {
+        val repository = FakeLineEditorRepository(
+            lines = listOf(line("line-1")),
+        )
+        val viewModel = LineEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(LineEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        viewModel.updateSelectedNodeName("太阳宫")
+        viewModel.updateSelectedNodeStationGroupId("group-sun")
+        viewModel.updateSelectedNodeRadius("320")
+        viewModel.updateSelectedNodeCoordinates("39.972", "116.448")
+        viewModel.updateSelectedNodeTransferStation(true)
+        advanceUntilIdle()
+
+        val node = viewModel.state.value.nodes.first { it.stationId == "station-a" }
+        assertEquals("太阳宫", node.name)
+        assertEquals("group-sun", node.stationGroupId)
+        assertEquals(320, node.radiusMeters)
+        assertEquals(39.972, node.latitude ?: 0.0, 0.001)
+        assertEquals(116.448, node.longitude ?: 0.0, 0.001)
+        assertTrue(node.isTransferStation)
+        assertTrue(viewModel.state.value.isDirty)
+    }
+
+    @Test
     fun saveClearsDirtyFlagAndPersistsDraft() = runTest {
         val repository = FakeLineEditorRepository(
             lines = listOf(line("line-1")),
@@ -144,7 +172,7 @@ class LineEditorViewModelTest {
         advanceUntilIdle()
 
         assertEquals(impact, viewModel.state.value.confirmation?.impact)
-        assertFalse(viewModel.state.value.isDirty)
+        assertTrue(viewModel.state.value.isDirty)
         assertFalse(repository.lastSaveConfirmDeletion ?: true)
 
         viewModel.confirmPendingAction()
@@ -152,6 +180,28 @@ class LineEditorViewModelTest {
 
         assertTrue(repository.lastSaveConfirmDeletion == true)
         assertNull(viewModel.state.value.confirmation)
+    }
+
+    @Test
+    fun dismissConfirmationKeepsUnsavedDraftDirty() = runTest {
+        val impact = DeletionImpact(lineId = "line-1", stationIds = listOf("station-b"))
+        val repository = FakeLineEditorRepository(lines = listOf(line("line-1")))
+        repository.saveHandler = { _, _ -> SaveLineResult.RequiresConfirmation(impact) }
+        val viewModel = LineEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(LineEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        viewModel.removeNode("station-b")
+        viewModel.save()
+        advanceUntilIdle()
+
+        viewModel.dismissConfirmation()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.confirmation)
+        assertTrue(viewModel.state.value.isDirty)
     }
 
     @Test

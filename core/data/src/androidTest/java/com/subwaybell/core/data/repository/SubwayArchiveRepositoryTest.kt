@@ -14,6 +14,7 @@ import com.subwaybell.core.data.json.ArchiveStation
 import com.subwaybell.core.data.json.ArchiveStationGroup
 import com.subwaybell.core.data.json.ArchiveTimetableProfile
 import com.subwaybell.core.data.json.ArchiveTimetableSegment
+import com.subwaybell.core.data.json.SubwayBellJsonCodec
 import com.subwaybell.core.data.json.SubwayBellArchive
 import com.subwaybell.core.domain.model.AlertMode
 import com.subwaybell.core.domain.model.CalendarMode
@@ -26,6 +27,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +74,38 @@ class SubwayArchiveRepositoryTest {
         assertEquals(AlertMode.Sound, settings.transferAlertMode)
         assertEquals(CalendarMode.Weekend, settings.calendarMode)
         assertEquals(listOf("station-a", "station-b"), dataRepository.getLine("line-1")?.stations?.map { it.stationId })
+    }
+
+    @Test
+    fun recoverPendingImportReplaysArchiveAndClearsMarker() = runBlocking {
+        val settingsDataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { settingsFile },
+        )
+        val settingsRepository = SettingsRepository(settingsDataStore)
+        val dataRepository = SubwayDataRepository(database)
+        val archiveRepository = SubwayArchiveRepository(dataRepository, settingsRepository)
+        settingsRepository.markPendingArchiveImport(SubwayBellJsonCodec().encode(testArchive()))
+
+        val recovered = archiveRepository.recoverPendingImportIfNeeded()
+
+        assertTrue(recovered)
+        assertEquals(null, settingsRepository.pendingArchiveImportJson.first())
+        assertEquals(AlertMode.Sound, settingsRepository.reminderSettings.first().transferAlertMode)
+        assertEquals(listOf("station-a", "station-b"), dataRepository.getLine("line-1")?.stations?.map { it.stationId })
+    }
+
+    @Test
+    fun recoverPendingImportReturnsFalseWithoutMarker() = runBlocking {
+        val settingsDataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { settingsFile },
+        )
+        val settingsRepository = SettingsRepository(settingsDataStore)
+        val dataRepository = SubwayDataRepository(database)
+        val archiveRepository = SubwayArchiveRepository(dataRepository, settingsRepository)
+
+        assertFalse(archiveRepository.recoverPendingImportIfNeeded())
     }
 
     private fun testArchive() = SubwayBellArchive(

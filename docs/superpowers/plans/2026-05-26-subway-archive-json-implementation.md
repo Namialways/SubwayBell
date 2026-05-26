@@ -35,6 +35,7 @@ This plan does not cover:
 - `core/data/src/main/java/com/subwaybell/core/data/repository/SubwayDataRepository.kt`
 - `core/data/src/main/java/com/subwaybell/core/data/repository/SubwayArchiveRepository.kt`
 - `core/data/src/main/java/com/subwaybell/core/data/repository/SettingsRepository.kt`
+- `app/src/main/java/com/subwaybell/app/MainActivity.kt`
 - `core/data/src/test/java/com/subwaybell/core/data/json/TestArchiveFactory.kt`
 - `core/data/src/test/java/com/subwaybell/core/data/json/SubwayBellJsonCodecTest.kt`
 - `core/data/src/test/java/com/subwaybell/core/data/json/SubwayBellJsonValidatorTest.kt`
@@ -53,6 +54,8 @@ core/data/
   src/main/java/com/subwaybell/core/data/repository/SubwayDataRepository.kt
   src/main/java/com/subwaybell/core/data/repository/SubwayArchiveRepository.kt
   src/main/java/com/subwaybell/core/data/repository/SettingsRepository.kt
+app/
+  src/main/java/com/subwaybell/app/MainActivity.kt
   src/test/java/com/subwaybell/core/data/json/TestArchiveFactory.kt
   src/test/java/com/subwaybell/core/data/json/SubwayBellJsonCodecTest.kt
   src/test/java/com/subwaybell/core/data/json/SubwayBellJsonValidatorTest.kt
@@ -182,6 +185,7 @@ Use a focused message such as:
 **Files:**
 - Modify: `core/data/src/main/java/com/subwaybell/core/data/repository/SettingsRepository.kt`
 - Modify: `core/data/src/main/java/com/subwaybell/core/data/repository/SubwayArchiveRepository.kt`
+- Modify: `app/src/main/java/com/subwaybell/app/MainActivity.kt`
 - Modify: `core/data/src/test/java/com/subwaybell/core/data/repository/SettingsRepositoryTest.kt`
 - Modify: `core/data/src/androidTest/java/com/subwaybell/core/data/repository/SubwayArchiveRepositoryTest.kt`
 
@@ -200,12 +204,12 @@ failures for the missing pending marker API
 
 - [ ] **Step 2: Implement the marker and repository recovery flow**
 
-Store the encoded pending archive in DataStore before `replaceWithArchive`. Reapply it from `SubwayArchiveRepository.recoverPendingImportIfNeeded()` on startup or before the settings import/export UI is enabled. This is the recovery marker required because Room and DataStore cannot share one transaction.
+Store the encoded pending archive in DataStore before `replaceWithArchive`. Reapply it from `SubwayArchiveRepository.recoverPendingImportIfNeeded()` on app startup and before export. This is the recovery marker required because Room and DataStore cannot share one transaction.
 
 - [ ] **Step 3: Rerun unit and Android compilation checks**
 
 Run:
-`gradle :core:data:testDebugUnitTest :core:data:compileDebugAndroidTestKotlin`
+`gradle :core:data:testDebugUnitTest :core:data:compileDebugAndroidTestKotlin :app:compileDebugKotlin`
 
 Expected:
 PASS

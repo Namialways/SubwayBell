@@ -40,6 +40,8 @@ class SettingsRepository(
         it[Keys.ManualCalendarOverride]?.toCalendarMode()
     }
 
+    val pendingArchiveImportJson: Flow<String?> = dataStore.data.map { it[Keys.PendingArchiveImportJson] }
+
     suspend fun updateReminderSettings(settings: ReminderSettings) {
         dataStore.edit { preferences ->
             preferences[Keys.AdvanceStationCount] = settings.advanceStationCount
@@ -72,6 +74,18 @@ class SettingsRepository(
         }
     }
 
+    suspend fun markPendingArchiveImport(rawJson: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.PendingArchiveImportJson] = rawJson
+        }
+    }
+
+    suspend fun clearPendingArchiveImport() {
+        dataStore.edit { preferences ->
+            preferences.remove(Keys.PendingArchiveImportJson)
+        }
+    }
+
     private fun String.toAlertMode(): AlertMode =
         runCatching { AlertMode.valueOf(this) }.getOrDefault(AlertMode.Vibrate)
 
@@ -88,5 +102,6 @@ class SettingsRepository(
         val LocationTickSeconds = intPreferencesKey("location_tick_seconds")
         val LastUsedRouteId = stringPreferencesKey("last_used_route_id")
         val ManualCalendarOverride = stringPreferencesKey("manual_calendar_override")
+        val PendingArchiveImportJson = stringPreferencesKey("pending_archive_import_json")
     }
 }

@@ -54,6 +54,18 @@ class SettingsRepositoryTest {
         assertEquals(CalendarMode.Weekend, repository.manualCalendarOverride.first())
     }
 
+    @Test
+    fun persistsAndClearsPendingArchiveImportJson() = runTest {
+        val store = dataStore(temporaryFolder.newFile("pending_archive.preferences_pb"), backgroundScope)
+        val repository = SettingsRepository(store)
+
+        repository.markPendingArchiveImport("{\"schemaVersion\":2}")
+        assertEquals("{\"schemaVersion\":2}", repository.pendingArchiveImportJson.first())
+
+        repository.clearPendingArchiveImport()
+        assertEquals(null, repository.pendingArchiveImportJson.first())
+    }
+
     private fun dataStore(file: File, scope: CoroutineScope): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
 }

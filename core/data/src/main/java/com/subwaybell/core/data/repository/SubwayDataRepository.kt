@@ -32,8 +32,10 @@ class SubwayDataRepository(
     private val dao: SubwayBellDao = database.subwayBellDao()
     private val lineEditorValidator = LineEditorValidator()
 
+    fun validateArchive(archive: SubwayBellArchive): List<String> = validator.validate(archive)
+
     suspend fun replaceWithArchive(archive: SubwayBellArchive) {
-        val errors = validator.validate(archive)
+        val errors = validateArchive(archive)
         require(errors.isEmpty()) {
             errors.joinToString(separator = "\n", prefix = "Invalid subway archive:\n")
         }

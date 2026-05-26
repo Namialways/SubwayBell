@@ -8,10 +8,12 @@ import com.subwaybell.core.data.db.SubwayBellDatabase
 import com.subwaybell.core.data.json.ArchiveLine
 import com.subwaybell.core.data.json.ArchiveRoutePreset
 import com.subwaybell.core.data.json.ArchiveSettings
+import com.subwaybell.core.data.json.ArchiveDirectionOverride
 import com.subwaybell.core.data.json.ArchiveStation
 import com.subwaybell.core.data.json.ArchiveStationGroup
 import com.subwaybell.core.data.json.ArchiveTimetableProfile
 import com.subwaybell.core.data.json.ArchiveTimetableSegment
+import com.subwaybell.core.data.json.SubwayBellJsonCodec
 import com.subwaybell.core.data.json.SubwayBellArchive
 import com.subwaybell.core.domain.model.ReminderSettings
 import kotlinx.coroutines.runBlocking
@@ -26,6 +28,7 @@ import org.junit.runner.RunWith
 class SubwayDataRepositoryTest {
     private lateinit var database: SubwayBellDatabase
     private lateinit var repository: SubwayDataRepository
+    private val codec = SubwayBellJsonCodec()
 
     @Before
     fun setUp() {
@@ -52,6 +55,21 @@ class SubwayDataRepositoryTest {
         assertEquals(listOf("station-a", "station-b"), line?.stations?.map { it.stationId })
         assertEquals(listOf("station-b"), route?.transferStationIds)
         assertEquals(listOf("station-a", "station-b"), exported.lines.first().stations.map { it.stationId })
+    }
+
+    @Test
+    fun replaceWithArchiveStoresDirectionOverridesAndExportsThem() = runBlocking {
+        val archive = codec.decode(archiveJsonWithDirectionOverrides())
+
+        repository.replaceWithArchive(archive)
+
+        val overrides = database.subwayBellDao().getDirectionOverrides()
+        assertEquals(listOf("override-1"), overrides.map { it.overrideId })
+
+        val exported = repository.exportArchive("2026-05-25T00:00:00+08:00", ReminderSettings.default())
+        assertEquals(1, exported.directionOverrides.size)
+        assertEquals("override-1", exported.directionOverrides.first().overrideId)
+        assertEquals("2026-05-25T00:00:00+08:00", exported.exportedAt)
     }
 
     @Test
@@ -136,8 +154,40 @@ class SubwayDataRepositoryTest {
         timetableSegments = listOf(
             ArchiveTimetableSegment("seg-a-b", "line-1", "workday", "station-a", "station-b", "forward", 120),
         ),
+        directionOverrides = listOf(
+            ArchiveDirectionOverride(
+                overrideId = "override-1",
+                lineId = "line-1",
+                fromStationId = "station-a",
+                toStationId = "station-b",
+                selectedDirection = "forward",
+                createdAtEpochMillis = 1,
+                updatedAtEpochMillis = 2,
+            ),
+        ),
         routePresets = listOf(
             ArchiveRoutePreset("route-1", "Commute", "station-a", listOf("station-b"), "station-b", 1, 1),
         ),
     )
+
+    private fun archiveJsonWithDirectionOverrides(): String {
+        val encoded = codec.encode(testArchive())
+        if (encoded.contains("\"directionOverrides\"")) return encoded
+
+        return encoded.substringBeforeLast("}") +
+            """,
+  "directionOverrides": [
+    {
+      "overrideId": "override-1",
+      "lineId": "line-1",
+      "fromStationId": "station-a",
+      "toStationId": "station-b",
+      "selectedDirection": "forward",
+      "createdAtEpochMillis": 1,
+      "updatedAtEpochMillis": 2
+    }
+  ]
+}"""
+    }
+
 }

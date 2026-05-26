@@ -14,13 +14,23 @@ class SubwayBellJsonCodecTest {
         val decoded = codec.decode(codec.encode(archive))
 
         assertEquals(1, decoded.schemaVersion)
+        assertEquals(archive.exportedAt, decoded.exportedAt)
         assertEquals(archive.settings, decoded.settings)
         assertEquals(archive.stationGroups, decoded.stationGroups)
         assertEquals(archive.lines, decoded.lines)
         assertEquals(archive.transferRelations, decoded.transferRelations)
         assertEquals(archive.timetableProfiles, decoded.timetableProfiles)
         assertEquals(archive.timetableSegments, decoded.timetableSegments)
+        assertEquals(archive.directionOverrides, decoded.directionOverrides)
         assertEquals(archive.routePresets, decoded.routePresets)
+    }
+
+    @Test
+    fun archiveEncodingIncludesExportedAtAndDirectionOverridesRootFields() {
+        val encoded = codec.encode(validArchive())
+
+        assertTrue(encoded.contains("\"exportedAt\""))
+        assertTrue(encoded.contains("\"directionOverrides\""))
     }
 
     @Test

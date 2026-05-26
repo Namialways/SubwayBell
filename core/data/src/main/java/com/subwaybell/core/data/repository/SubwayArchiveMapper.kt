@@ -1,6 +1,7 @@
 package com.subwaybell.core.data.repository
 
 import com.subwaybell.core.data.db.entity.LineEntity
+import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
 import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
 import com.subwaybell.core.data.db.entity.StationEntity
@@ -9,6 +10,7 @@ import com.subwaybell.core.data.db.entity.TimetableProfileEntity
 import com.subwaybell.core.data.db.entity.TimetableSegmentEntity
 import com.subwaybell.core.data.db.entity.TransferRelationEntity
 import com.subwaybell.core.data.json.ArchiveLine
+import com.subwaybell.core.data.json.ArchiveDirectionOverride
 import com.subwaybell.core.data.json.ArchiveRoutePreset
 import com.subwaybell.core.data.json.ArchiveSettings
 import com.subwaybell.core.data.json.ArchiveStation
@@ -34,7 +36,6 @@ import com.subwaybell.core.domain.model.TimetableRuleType
 import com.subwaybell.core.domain.model.TimetableSegment
 import com.subwaybell.core.domain.model.TransferRelation
 import com.subwaybell.core.domain.model.TravelDirection
-import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
 
 object SubwayArchiveMapper {
     private const val SchemaVersion = 1
@@ -124,6 +125,7 @@ object SubwayArchiveMapper {
                     durationSeconds = it.durationSeconds,
                 )
             },
+            directionOverrides = archive.directionOverrides.map { it.toEntity() },
             routePresets = archive.routePresets.map {
                 RoutePresetEntity(
                     routeId = it.routeId,
@@ -158,6 +160,7 @@ object SubwayArchiveMapper {
         transferRelations: List<TransferRelationEntity>,
         timetableProfiles: List<TimetableProfileEntity>,
         timetableSegments: List<TimetableSegmentEntity>,
+        directionOverrides: List<DirectionOverrideEntity>,
         routePresets: List<RoutePresetEntity>,
         routePresetTransfers: List<RoutePresetTransferEntity>,
     ): SubwayBellArchive {
@@ -186,6 +189,7 @@ object SubwayArchiveMapper {
             transferRelations = transferRelations.map { it.toArchiveTransferRelation() },
             timetableProfiles = timetableProfiles.map { it.toArchiveTimetableProfile() },
             timetableSegments = timetableSegments.map { it.toArchiveTimetableSegment() },
+            directionOverrides = directionOverrides.map { it.toArchiveDirectionOverride() },
             routePresets = routePresets.map { route ->
                 ArchiveRoutePreset(
                     routeId = route.routeId,
@@ -358,6 +362,28 @@ object SubwayArchiveMapper {
             durationSeconds = durationSeconds,
         )
 
+    private fun DirectionOverrideEntity.toArchiveDirectionOverride(): ArchiveDirectionOverride =
+        ArchiveDirectionOverride(
+            overrideId = overrideId,
+            lineId = lineId,
+            fromStationId = fromStationId,
+            toStationId = toStationId,
+            selectedDirection = selectedDirection,
+            createdAtEpochMillis = createdAtEpochMillis,
+            updatedAtEpochMillis = updatedAtEpochMillis,
+        )
+
+    private fun ArchiveDirectionOverride.toEntity(): DirectionOverrideEntity =
+        DirectionOverrideEntity(
+            overrideId = overrideId,
+            lineId = lineId,
+            fromStationId = fromStationId,
+            toStationId = toStationId,
+            selectedDirection = selectedDirection,
+            createdAtEpochMillis = createdAtEpochMillis,
+            updatedAtEpochMillis = updatedAtEpochMillis,
+        )
+
     private fun ReminderSettings.toArchiveSettings(): ArchiveSettings =
         ArchiveSettings(
             advanceStationCount = advanceStationCount,
@@ -439,6 +465,7 @@ data class SubwayDataEntities(
     val transferRelations: List<TransferRelationEntity>,
     val timetableProfiles: List<TimetableProfileEntity>,
     val timetableSegments: List<TimetableSegmentEntity>,
+    val directionOverrides: List<DirectionOverrideEntity>,
     val routePresets: List<RoutePresetEntity>,
     val routePresetTransfers: List<RoutePresetTransferEntity>,
 )

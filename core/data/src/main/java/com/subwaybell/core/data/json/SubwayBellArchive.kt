@@ -12,6 +12,7 @@ data class SubwayBellArchive(
     val transferRelations: List<ArchiveTransferRelation>,
     val timetableProfiles: List<ArchiveTimetableProfile>,
     val timetableSegments: List<ArchiveTimetableSegment>,
+    val directionOverrides: List<ArchiveDirectionOverride> = emptyList(),
     val routePresets: List<ArchiveRoutePreset>,
 )
 
@@ -96,6 +97,17 @@ data class ArchiveTimetableSegment(
     val toStationId: String,
     val direction: String,
     val durationSeconds: Int,
+)
+
+@Serializable
+data class ArchiveDirectionOverride(
+    val overrideId: String,
+    val lineId: String,
+    val fromStationId: String,
+    val toStationId: String,
+    val selectedDirection: String,
+    val createdAtEpochMillis: Long,
+    val updatedAtEpochMillis: Long,
 )
 
 @Serializable

@@ -21,6 +21,14 @@ class SubwayArchiveMapperTest {
     }
 
     @Test
+    fun archiveToEntitiesIncludesDirectionOverridesBundleField() {
+        val entities = SubwayArchiveMapper.archiveToEntities(validArchive())
+
+        assertEquals(1, entities.directionOverrides.size)
+        assertEquals("override-1", entities.directionOverrides.first().overrideId)
+    }
+
+    @Test
     fun entitiesToArchiveRestoresUiEditableShape() {
         val archive = validArchive()
         val entities = SubwayArchiveMapper.archiveToEntities(archive)
@@ -43,12 +51,15 @@ class SubwayArchiveMapperTest {
             transferRelations = entities.transferRelations,
             timetableProfiles = entities.timetableProfiles,
             timetableSegments = entities.timetableSegments,
+            directionOverrides = entities.directionOverrides,
             routePresets = entities.routePresets,
             routePresetTransfers = entities.routePresetTransfers,
         )
 
         assertEquals(archive.lines.first().stations.map { it.stationId }, restored.lines.first().stations.map { it.stationId })
         assertEquals(archive.routePresets.first().transferStationIds, restored.routePresets.first().transferStationIds)
+        assertEquals("2026-05-25T00:00:00+08:00", restored.exportedAt)
+        assertEquals(archive.directionOverrides, restored.directionOverrides)
         assertEquals("sound", restored.settings.transferAlertMode)
         assertEquals("weekend", restored.settings.calendarMode)
         assertEquals(true, restored.settings.enableTransferLocationCorrection)

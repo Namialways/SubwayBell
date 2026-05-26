@@ -208,6 +208,7 @@ abstract class SubwayBellDao {
         transferRelations: List<TransferRelationEntity>,
         timetableProfiles: List<TimetableProfileEntity>,
         timetableSegments: List<TimetableSegmentEntity>,
+        directionOverrides: List<DirectionOverrideEntity>,
         routePresets: List<RoutePresetEntity>,
         routePresetTransfers: List<RoutePresetTransferEntity>,
     ) {
@@ -227,6 +228,7 @@ abstract class SubwayBellDao {
         insertTransferRelations(transferRelations)
         insertTimetableProfiles(timetableProfiles)
         insertTimetableSegments(timetableSegments)
+        insertDirectionOverrides(directionOverrides)
         insertRoutePresets(routePresets)
         insertRoutePresetTransfers(routePresetTransfers)
     }

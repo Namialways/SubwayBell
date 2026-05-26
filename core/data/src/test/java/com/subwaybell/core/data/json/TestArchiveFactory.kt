@@ -49,6 +49,17 @@ fun validArchive() = SubwayBellArchive(
         ArchiveTimetableSegment("seg-a-b", "line-1", "workday", "line-1-a", "line-1-b", "forward", 120),
         ArchiveTimetableSegment("seg-b-c", "line-1", "workday", "line-1-b", "line-1-c", "forward", 150),
     ),
+    directionOverrides = listOf(
+        ArchiveDirectionOverride(
+            overrideId = "override-1",
+            lineId = "line-1",
+            fromStationId = "line-1-a",
+            toStationId = "line-1-b",
+            selectedDirection = "forward",
+            createdAtEpochMillis = 1,
+            updatedAtEpochMillis = 1,
+        ),
+    ),
     routePresets = listOf(
         ArchiveRoutePreset(
             routeId = "home-work",

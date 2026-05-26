@@ -46,6 +46,7 @@ class SubwayDataRepository(
             transferRelations = entities.transferRelations,
             timetableProfiles = entities.timetableProfiles,
             timetableSegments = entities.timetableSegments,
+            directionOverrides = entities.directionOverrides,
             routePresets = entities.routePresets,
             routePresetTransfers = entities.routePresetTransfers,
         )
@@ -62,6 +63,7 @@ class SubwayDataRepository(
             transferRelations = dao.getTransferRelations(),
             timetableProfiles = dao.getTimetableProfiles(),
             timetableSegments = dao.getTimetableSegments(),
+            directionOverrides = dao.getDirectionOverrides(),
             routePresets = routePresets,
             routePresetTransfers = routePresets.flatMap { dao.getRoutePresetTransfers(it.routeId) },
         )

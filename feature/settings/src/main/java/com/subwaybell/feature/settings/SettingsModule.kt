@@ -12,4 +12,8 @@ abstract class SettingsModule {
     @Binds
     @Singleton
     abstract fun bindSettingsStore(store: DefaultSettingsStore): SettingsStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsArchiveStore(store: DefaultSettingsArchiveStore): SettingsArchiveStore
 }

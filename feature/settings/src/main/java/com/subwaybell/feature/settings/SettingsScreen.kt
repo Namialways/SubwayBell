@@ -1,5 +1,8 @@
 package com.subwaybell.feature.settings
 
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +17,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.subwaybell.core.domain.model.AlertMode
 import com.subwaybell.core.domain.model.CalendarMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
@@ -30,6 +40,45 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val settings = state.settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pendingExport = rememberUpdatedState(state.pendingExport)
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val export = pendingExport.value ?: return@rememberLauncherForActivityResult viewModel.cancelArchiveExport()
+        if (uri == null) {
+            viewModel.cancelArchiveExport()
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            runCatching {
+                writeJsonToUri(context, uri, export.json)
+            }.onSuccess {
+                viewModel.finishArchiveExport(null)
+            }.onFailure { error ->
+                viewModel.finishArchiveExport(error.message)
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                readJsonFromUri(context, uri)
+            }.onSuccess(viewModel::importArchiveJson)
+                .onFailure { error ->
+                    viewModel.reportArchiveFileReadFailure(error.message ?: "unknown error")
+                }
+        }
+    }
+
+    LaunchedEffect(state.pendingExport) {
+        val export = state.pendingExport ?: return@LaunchedEffect
+        exportLauncher.launch(export.fileName)
+    }
 
     Scaffold(modifier = modifier) { padding ->
         Column(
@@ -90,6 +139,27 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setDestinationLocationCorrection,
                 )
             }
+            SettingRow(title = "Data") {
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) },
+                    enabled = !state.dataBusy,
+                ) {
+                    Text("Import JSON")
+                }
+                OutlinedButton(
+                    onClick = viewModel::prepareArchiveExport,
+                    enabled = !state.dataBusy,
+                ) {
+                    Text("Export JSON")
+                }
+            }
+            state.dataMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -134,4 +204,19 @@ private fun CalendarMode.label(): String =
         CalendarMode.Weekend -> "Weekend"
         CalendarMode.Holiday -> "Holiday"
         CalendarMode.Special -> "Special"
+    }
+
+private suspend fun writeJsonToUri(context: Context, uri: android.net.Uri, json: String) {
+    withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+            writer.write(json)
+        } ?: error("Cannot open export file")
+    }
+}
+
+private suspend fun readJsonFromUri(context: Context, uri: android.net.Uri): String =
+    withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+            reader.readText()
+        } ?: error("Cannot open imported file")
     }

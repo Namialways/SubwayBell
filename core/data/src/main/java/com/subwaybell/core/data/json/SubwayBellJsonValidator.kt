@@ -78,7 +78,7 @@ class SubwayBellJsonValidator {
         timetableEditorValidator.validate(
             archive.toTimetableEditorDraft(),
             archive.lines.map { it.toTimetableEditorLineDraft() },
-        ).forEach(::add)
+        ).forEach { add(it.message) }
 
         archive.directionOverrides.forEach { override ->
             if (override.selectedDirection.lowercase() !in VALID_DIRECTIONS) {

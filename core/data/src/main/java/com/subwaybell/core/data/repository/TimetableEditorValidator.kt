@@ -4,13 +4,18 @@ class TimetableEditorValidator {
     fun validate(
         draft: TimetableEditorDraft,
         lines: List<TimetableEditorLineDraft>,
-    ): List<String> = buildList {
+    ): List<TimetableValidationError> = buildList {
         addDuplicateErrors("profileId", draft.profiles.map { it.profileId })
         addDuplicateErrors("segmentId", draft.segments.map { it.segmentId })
 
         draft.profiles.forEach { profile ->
             if (!profile.ruleType.isValid) {
-                add("Profile ${profile.profileId} has invalid ruleType ${profile.ruleType.storedValue}")
+                addError(
+                    code = TimetableValidationErrorCode.InvalidRuleType,
+                    message = "Profile ${profile.profileId} has invalid ruleType ${profile.ruleType.storedValue}",
+                    entityId = profile.profileId,
+                    profileId = profile.profileId,
+                )
             }
         }
 
@@ -23,28 +28,80 @@ class TimetableEditorValidator {
             val line = lineById[segment.lineId]
 
             if (direction !in ValidDirections) {
-                add("Segment ${segment.segmentId} has invalid direction ${segment.direction}")
+                addError(
+                    code = TimetableValidationErrorCode.InvalidDirection,
+                    message = "Segment ${segment.segmentId} has invalid direction ${segment.direction}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                )
             }
             if (line == null) {
-                add("Segment ${segment.segmentId} references missing lineId ${segment.lineId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingLineId,
+                    message = "Segment ${segment.segmentId} references missing lineId ${segment.lineId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                )
             }
             if (segment.profileId !in profileIds) {
-                add("Segment ${segment.segmentId} references missing profileId ${segment.profileId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingProfileId,
+                    message = "Segment ${segment.segmentId} references missing profileId ${segment.profileId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                )
             }
             if (line == null && segment.fromStationId !in stationIds) {
-                add("Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingFromStationId,
+                    message = "Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                    stationId = segment.fromStationId,
+                )
             }
             if (line == null && segment.toStationId !in stationIds) {
-                add("Segment ${segment.segmentId} references missing toStationId ${segment.toStationId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingToStationId,
+                    message = "Segment ${segment.segmentId} references missing toStationId ${segment.toStationId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                    stationId = segment.toStationId,
+                )
             }
             if (line != null && segment.fromStationId !in line.stationIdsByOrder) {
-                add("Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId} on lineId ${segment.lineId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingFromStationId,
+                    message = "Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId} on lineId ${segment.lineId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                    stationId = segment.fromStationId,
+                )
             }
             if (line != null && segment.toStationId !in line.stationIdsByOrder) {
-                add("Segment ${segment.segmentId} references missing toStationId ${segment.toStationId} on lineId ${segment.lineId}")
+                addError(
+                    code = TimetableValidationErrorCode.MissingToStationId,
+                    message = "Segment ${segment.segmentId} references missing toStationId ${segment.toStationId} on lineId ${segment.lineId}",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                    stationId = segment.toStationId,
+                )
             }
             if (segment.durationSeconds <= 0) {
-                add("Segment ${segment.segmentId} has non-positive duration")
+                addError(
+                    code = TimetableValidationErrorCode.NonPositiveDuration,
+                    message = "Segment ${segment.segmentId} has non-positive duration",
+                    entityId = segment.segmentId,
+                    lineId = segment.lineId,
+                    profileId = segment.profileId,
+                )
             }
         }
 
@@ -71,19 +128,29 @@ class TimetableEditorValidator {
             },
         )
 
-    private fun MutableList<String>.addDuplicateErrors(label: String, values: List<String>) {
+    private fun MutableList<TimetableValidationError>.addDuplicateErrors(label: String, values: List<String>) {
         values
             .groupingBy { it }
             .eachCount()
             .filterValues { it > 1 }
             .keys
-            .forEach { add("Duplicate $label: $it") }
+            .forEach {
+                addError(
+                    code = when (label) {
+                        "profileId" -> TimetableValidationErrorCode.DuplicateProfileId
+                        "segmentId" -> TimetableValidationErrorCode.DuplicateSegmentId
+                        else -> TimetableValidationErrorCode.DuplicateProfileId
+                    },
+                    message = "Duplicate $label: $it",
+                    entityId = it,
+                )
+            }
     }
 
     private fun validateConnectivity(
         draft: TimetableEditorDraft,
         lines: List<TimetableEditorLineDraft>,
-    ): List<String> = buildList {
+    ): List<TimetableValidationError> = buildList {
         val profileIds = draft.profiles.map { it.profileId }.toSet()
         val linesById = lines.associateBy { it.lineId }
 
@@ -106,23 +173,51 @@ class TimetableEditorValidator {
 
                     expectedPairs.forEach { pair ->
                         if (pair !in actualPairs) {
-                            add(
-                                "Missing $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                            addError(
+                                code = TimetableValidationErrorCode.MissingSegmentPair,
+                                message = "Missing $direction timetable segment for line ${line.lineId} profile $profileId: " +
                                     "${pair.first} -> ${pair.second}",
+                                lineId = line.lineId,
+                                profileId = profileId,
+                                stationId = pair.first,
                             )
                         }
                     }
                     actualPairs
                         .filter { it !in expectedPairs }
                         .forEach { pair ->
-                            add(
-                                "Unexpected $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                            addError(
+                                code = TimetableValidationErrorCode.UnexpectedSegmentPair,
+                                message = "Unexpected $direction timetable segment for line ${line.lineId} profile $profileId: " +
                                     "${pair.first} -> ${pair.second}",
+                                lineId = line.lineId,
+                                profileId = profileId,
+                                stationId = pair.first,
                             )
                         }
                 }
             }
         }
+    }
+
+    private fun MutableList<TimetableValidationError>.addError(
+        code: TimetableValidationErrorCode,
+        message: String,
+        entityId: String? = null,
+        lineId: String? = null,
+        profileId: String? = null,
+        stationId: String? = null,
+    ) {
+        add(
+            TimetableValidationError(
+                code = code,
+                message = message,
+                entityId = entityId,
+                lineId = lineId,
+                profileId = profileId,
+                stationId = stationId,
+            ),
+        )
     }
 
     private fun TimetableEditorLineDraft.expectedPairs(direction: String): Set<Pair<String, String>> {

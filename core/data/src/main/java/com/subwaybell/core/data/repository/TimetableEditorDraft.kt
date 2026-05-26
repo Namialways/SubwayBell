@@ -22,6 +22,29 @@ data class TimetableSegmentDraft(
     val durationSeconds: Int,
 )
 
+data class TimetableValidationError(
+    val code: TimetableValidationErrorCode,
+    val message: String,
+    val entityId: String? = null,
+    val lineId: String? = null,
+    val profileId: String? = null,
+    val stationId: String? = null,
+)
+
+enum class TimetableValidationErrorCode {
+    DuplicateProfileId,
+    DuplicateSegmentId,
+    InvalidRuleType,
+    MissingLineId,
+    MissingProfileId,
+    MissingFromStationId,
+    MissingToStationId,
+    InvalidDirection,
+    NonPositiveDuration,
+    MissingSegmentPair,
+    UnexpectedSegmentPair,
+}
+
 data class TimetableEditorLineDraft(
     val lineId: String,
     val isLoop: Boolean = false,
@@ -60,5 +83,5 @@ data class TimetableRuleType private constructor(
 
 sealed interface SaveTimetableResult {
     data class Success(val draft: TimetableEditorDraft) : SaveTimetableResult
-    data class Failure(val errors: List<String>) : SaveTimetableResult
+    data class Failure(val errors: List<TimetableValidationError>) : SaveTimetableResult
 }

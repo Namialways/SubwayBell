@@ -54,6 +54,9 @@ abstract class SubwayBellDao {
     @Query("SELECT * FROM timetable_segments ORDER BY lineId, profileId, segmentId")
     abstract suspend fun getTimetableSegments(): List<TimetableSegmentEntity>
 
+    @Query("SELECT * FROM timetable_segments WHERE lineId = :lineId ORDER BY profileId, segmentId")
+    abstract suspend fun getTimetableSegmentsForLine(lineId: String): List<TimetableSegmentEntity>
+
     @Query("SELECT * FROM timetable_segments WHERE lineId = :lineId AND profileId = :profileId")
     abstract suspend fun getTimetableSegments(lineId: String, profileId: String): List<TimetableSegmentEntity>
 
@@ -117,8 +120,42 @@ abstract class SubwayBellDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertTimetableProfiles(profiles: List<TimetableProfileEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertTimetableProfilesIgnore(profiles: List<TimetableProfileEntity>)
+
+    @Update
+    abstract suspend fun updateTimetableProfiles(profiles: List<TimetableProfileEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertTimetableSegments(segments: List<TimetableSegmentEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertTimetableSegmentsIgnore(segments: List<TimetableSegmentEntity>)
+
+    @Update
+    abstract suspend fun updateTimetableSegments(segments: List<TimetableSegmentEntity>)
+
+    @Query(
+        """
+        UPDATE timetable_segments
+        SET profileId = :profileId,
+            fromStationId = :fromStationId,
+            toStationId = :toStationId,
+            direction = :direction,
+            durationSeconds = :durationSeconds
+        WHERE segmentId = :segmentId
+            AND lineId = :lineId
+        """,
+    )
+    abstract suspend fun updateTimetableSegmentForLine(
+        segmentId: String,
+        lineId: String,
+        profileId: String,
+        fromStationId: String,
+        toStationId: String,
+        direction: String,
+        durationSeconds: Int,
+    )
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertRoutePresets(routes: List<RoutePresetEntity>)
@@ -283,6 +320,15 @@ abstract class SubwayBellDao {
 
     @Query("DELETE FROM timetable_segments WHERE segmentId IN (:segmentIds)")
     abstract suspend fun deleteTimetableSegmentsByIds(segmentIds: List<String>)
+
+    @Query("DELETE FROM timetable_segments WHERE lineId = :lineId AND segmentId IN (:segmentIds)")
+    abstract suspend fun deleteTimetableSegmentsForLineByIds(lineId: String, segmentIds: List<String>)
+
+    @Query("DELETE FROM timetable_profiles WHERE profileId IN (:profileIds)")
+    abstract suspend fun deleteTimetableProfilesByIds(profileIds: List<String>)
+
+    @Query("SELECT COUNT(*) FROM timetable_segments WHERE profileId = :profileId")
+    abstract suspend fun countTimetableSegmentsForProfile(profileId: String): Int
 
     @Query("DELETE FROM direction_overrides WHERE overrideId IN (:overrideIds)")
     abstract suspend fun deleteDirectionOverridesByIds(overrideIds: List<String>)

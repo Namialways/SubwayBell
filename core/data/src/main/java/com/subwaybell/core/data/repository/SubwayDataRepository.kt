@@ -9,6 +9,7 @@ import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
 import com.subwaybell.core.data.db.entity.StationEntity
 import com.subwaybell.core.data.db.entity.StationGroupEntity
+import com.subwaybell.core.data.db.entity.TimetableProfileEntity
 import com.subwaybell.core.data.db.entity.TimetableSegmentEntity
 import com.subwaybell.core.data.db.entity.TransferRelationEntity
 import com.subwaybell.core.data.json.SubwayBellArchive
@@ -31,6 +32,7 @@ class SubwayDataRepository(
 ) {
     private val dao: SubwayBellDao = database.subwayBellDao()
     private val lineEditorValidator = LineEditorValidator()
+    private val timetableEditorValidator = TimetableEditorValidator()
 
     fun validateArchive(archive: SubwayBellArchive): List<String> = validator.validate(archive)
 
@@ -104,6 +106,12 @@ class SubwayDataRepository(
 
     suspend fun getTimetableSegments(lineId: String, profileId: String): List<TimetableSegment> =
         dao.getTimetableSegments(lineId, profileId).map { SubwayArchiveMapper.run { it.toDomain() } }
+
+    suspend fun loadTimetableDraft(lineId: String): TimetableEditorDraft =
+        TimetableEditorDraft(
+            profiles = dao.getTimetableProfiles().map { it.toDraft() },
+            segments = dao.getTimetableSegmentsForLine(lineId).map { it.toDraft() },
+        )
 
     suspend fun getRoutePresets(): List<RoutePreset> =
         dao.getRoutePresets().map { route ->
@@ -285,6 +293,64 @@ class SubwayDataRepository(
         )
     }
 
+    suspend fun saveTimetableDraft(lineId: String, draft: TimetableEditorDraft): SaveTimetableResult {
+        val lineDraft = buildTimetableLineDraft(lineId)
+            ?: return SaveTimetableResult.Failure(
+                listOf(
+                    TimetableValidationError(
+                        code = TimetableValidationErrorCode.MissingLineId,
+                        message = "Line $lineId not found",
+                        lineId = lineId,
+                    ),
+                ),
+            )
+        val validation = timetableEditorValidator.validateForSave(draft, listOf(lineDraft))
+        if (validation is SaveTimetableResult.Failure) {
+            return validation
+        }
+        val normalized = (validation as SaveTimetableResult.Success).draft
+
+        val profileEntities = normalized.profiles.map { it.toEntity() }
+        val segmentEntities = normalized.segments.map { it.toEntity() }
+        val segmentIds = segmentEntities.mapTo(mutableSetOf()) { it.segmentId }
+        val profileIds = profileEntities.mapTo(mutableSetOf()) { it.profileId }
+
+        database.withTransaction {
+            val existingSegments = dao.getTimetableSegmentsForLine(lineId)
+            val existingSegmentIds = existingSegments.mapTo(mutableSetOf()) { it.segmentId }
+            val existingProfileIdsForLine = existingSegments.mapTo(mutableSetOf()) { it.profileId }
+            val staleSegmentIds = existingSegmentIds - segmentIds
+
+            if (staleSegmentIds.isNotEmpty()) {
+                dao.deleteTimetableSegmentsForLineByIds(lineId, staleSegmentIds.toList())
+            }
+
+            dao.insertTimetableProfilesIgnore(profileEntities)
+            dao.updateTimetableProfiles(profileEntities)
+            dao.insertTimetableSegmentsIgnore(segmentEntities)
+            segmentEntities.forEach { segment ->
+                dao.updateTimetableSegmentForLine(
+                    segmentId = segment.segmentId,
+                    lineId = lineId,
+                    profileId = segment.profileId,
+                    fromStationId = segment.fromStationId,
+                    toStationId = segment.toStationId,
+                    direction = segment.direction,
+                    durationSeconds = segment.durationSeconds,
+                )
+            }
+
+            val profileIdsToCheck = (existingProfileIdsForLine + profileIds).filter {
+                dao.countTimetableSegmentsForProfile(it) == 0
+            }
+            if (profileIdsToCheck.isNotEmpty()) {
+                dao.deleteTimetableProfilesByIds(profileIdsToCheck)
+            }
+        }
+
+        return SaveTimetableResult.Success(loadTimetableDraft(lineId))
+    }
+
     suspend fun deleteRoutePreset(routeId: String) {
         dao.deleteRoutePreset(routeId)
     }
@@ -339,6 +405,17 @@ class SubwayDataRepository(
             timetableSegmentIds = timetableSegmentIds,
             directionOverrideIds = directionOverrideIds,
             routePresetIds = routePresetIds,
+        )
+    }
+
+    private suspend fun buildTimetableLineDraft(lineId: String): TimetableEditorLineDraft? {
+        val line = dao.getLine(lineId) ?: return null
+        return TimetableEditorLineDraft(
+            lineId = line.lineId,
+            isLoop = line.isLoop,
+            stationIdsByOrder = dao.getStationsForLine(lineId)
+                .sortedBy { it.stationOrder }
+                .map { it.stationId },
         )
     }
 
@@ -400,6 +477,44 @@ class SubwayDataRepository(
             LayoutMode.Horizontal -> "horizontal"
             LayoutMode.Vertical -> "vertical"
         }
+
+    private fun TimetableProfileEntity.toDraft(): TimetableProfileDraft =
+        TimetableProfileDraft(
+            profileId = profileId,
+            name = name,
+            ruleType = TimetableRuleType.fromStoredValue(ruleType),
+            isDefault = isDefault,
+        )
+
+    private fun TimetableSegmentEntity.toDraft(): TimetableSegmentDraft =
+        TimetableSegmentDraft(
+            segmentId = segmentId,
+            lineId = lineId,
+            profileId = profileId,
+            fromStationId = fromStationId,
+            toStationId = toStationId,
+            direction = direction,
+            durationSeconds = durationSeconds,
+        )
+
+    private fun TimetableProfileDraft.toEntity(): TimetableProfileEntity =
+        TimetableProfileEntity(
+            profileId = profileId,
+            name = name.trim(),
+            ruleType = ruleType.storedValue,
+            isDefault = isDefault,
+        )
+
+    private fun TimetableSegmentDraft.toEntity(): TimetableSegmentEntity =
+        TimetableSegmentEntity(
+            segmentId = segmentId,
+            lineId = lineId,
+            profileId = profileId,
+            fromStationId = fromStationId,
+            toStationId = toStationId,
+            direction = direction.lowercase(),
+            durationSeconds = durationSeconds,
+        )
 
     private data class PreparedStation(
         val stationGroup: StationGroupEntity,

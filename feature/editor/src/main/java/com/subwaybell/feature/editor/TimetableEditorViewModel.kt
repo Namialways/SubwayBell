@@ -100,18 +100,44 @@ class TimetableEditorViewModel @Inject constructor(
     }
 
     fun toggleSelectedProfileDefault(isDefault: Boolean) {
-        updateSelectedProfile { copy(isDefault = isDefault) }
+        val selectedProfileId = mutableState.value.selectedProfileId ?: return
+        mutateDraft {
+            val preferredDefaultProfileId = if (isDefault) {
+                selectedProfileId
+            } else {
+                profiles.firstOrNull { it.isDefault && it.profileId != selectedProfileId }?.profileId
+            }
+            copy(
+                profiles = normalizeProfiles(
+                    profiles = profiles.map { profile ->
+                        when {
+                            profile.profileId == selectedProfileId -> profile.copy(isDefault = isDefault)
+                            isDefault && profile.isDefault -> profile.copy(isDefault = false)
+                            else -> profile
+                        }
+                    },
+                    preferredDefaultProfileId = preferredDefaultProfileId,
+                    avoidProfileId = if (isDefault) null else selectedProfileId,
+                ),
+                isDirty = true,
+                errorMessage = null,
+            )
+        }
     }
 
     fun addProfile() {
         val profileId = generateProfileId()
         mutateDraft {
+            val updatedProfiles = profiles + TimetableEditorProfileUiState(
+                profileId = profileId,
+                name = "Profile ${profiles.size + 1}",
+                ruleType = TimetableRuleType.Weekday,
+                isDefault = profiles.isEmpty(),
+            )
             copy(
-                profiles = profiles + TimetableEditorProfileUiState(
-                    profileId = profileId,
-                    name = "Profile ${profiles.size + 1}",
-                    ruleType = TimetableRuleType.Weekday,
-                    isDefault = profiles.isEmpty(),
+                profiles = normalizeProfiles(
+                    profiles = updatedProfiles,
+                    preferredDefaultProfileId = profiles.firstOrNull { it.isDefault }?.profileId ?: profileId,
                 ),
                 selectedProfileId = profileId,
                 selectedSegmentId = segments.firstOrNull { it.profileId == profileId }?.segmentId,
@@ -157,11 +183,18 @@ class TimetableEditorViewModel @Inject constructor(
         mutateDraft {
             val remainingProfiles = profiles.filterNot { it.profileId == selectedProfileId }
             val remainingSegments = segments.filterNot { it.profileId == selectedProfileId }
-            copy(
+            val normalizedProfiles = normalizeProfiles(
                 profiles = remainingProfiles,
+                preferredDefaultProfileId = remainingProfiles.firstOrNull { it.isDefault }?.profileId
+                    ?: remainingProfiles.firstOrNull()?.profileId,
+            )
+            val selectedRemainingProfileId = normalizedProfiles.firstOrNull { it.isDefault }?.profileId
+                ?: normalizedProfiles.firstOrNull()?.profileId
+            copy(
+                profiles = normalizedProfiles,
                 segments = remainingSegments,
-                selectedProfileId = remainingProfiles.firstOrNull()?.profileId,
-                selectedSegmentId = remainingSegments.firstOrNull { it.profileId == remainingProfiles.firstOrNull()?.profileId }?.segmentId,
+                selectedProfileId = selectedRemainingProfileId,
+                selectedSegmentId = remainingSegments.firstOrNull { it.profileId == selectedRemainingProfileId }?.segmentId,
                 isDirty = true,
                 errorMessage = null,
             )
@@ -398,7 +431,10 @@ class TimetableEditorViewModel @Inject constructor(
         val lineId = mutableState.value.selectedLineId ?: return
         viewModelScope.launch(dispatcher) {
             mutableState.value = mutableState.value.copy(isSaving = true, errorMessage = null)
-            when (val result = repository.saveTimetableDraft(lineId, mutableState.value.toDraft())) {
+            val normalizedState = mutableState.value.copy(
+                profiles = normalizeProfiles(mutableState.value.profiles),
+            )
+            when (val result = repository.saveTimetableDraft(lineId, normalizedState.toDraft())) {
                 is SaveTimetableResult.Success -> {
                     val savedDraft = result.draft
                     mutableState.value = mutableState.value.copy(
@@ -440,14 +476,18 @@ class TimetableEditorViewModel @Inject constructor(
 
     private suspend fun loadLine(lineId: String, lines: List<com.subwaybell.core.domain.model.Line> = mutableState.value.lines) {
         val draft = repository.loadTimetableDraft(lineId)
+        val normalizedProfiles = normalizeProfiles(draft.profiles.map { it.toUiState() })
+        val selectedProfileId = normalizedProfiles.firstOrNull { it.isDefault }?.profileId
+            ?: normalizedProfiles.firstOrNull()?.profileId
         mutableState.value = TimetableEditorUiState(
             isLoading = false,
             lines = lines.ifEmpty { repository.getLines() },
             selectedLineId = lineId,
-            profiles = draft.profiles.map { it.toUiState() },
-            selectedProfileId = draft.profiles.firstOrNull()?.profileId,
+            profiles = normalizedProfiles,
+            selectedProfileId = selectedProfileId,
             segments = draft.segments.map { it.toUiState() },
-            selectedSegmentId = draft.segments.firstOrNull()?.segmentId,
+            selectedSegmentId = draft.segments.firstOrNull { it.profileId == selectedProfileId }?.segmentId
+                ?: draft.segments.firstOrNull()?.segmentId,
         )
         pendingContinuityAction = null
     }
@@ -524,6 +564,24 @@ class TimetableEditorViewModel @Inject constructor(
 
     private fun mutateDraft(block: TimetableEditorUiState.() -> TimetableEditorUiState) {
         mutableState.value = mutableState.value.block()
+    }
+
+    private fun normalizeProfiles(
+        profiles: List<TimetableEditorProfileUiState>,
+        preferredDefaultProfileId: String? = null,
+        avoidProfileId: String? = null,
+    ): List<TimetableEditorProfileUiState> {
+        if (profiles.isEmpty()) return profiles
+        val preferredProfile = preferredDefaultProfileId
+            ?.let { preferredId -> profiles.firstOrNull { it.profileId == preferredId && it.profileId != avoidProfileId } }
+        val existingDefault = profiles.firstOrNull { it.isDefault && it.profileId != avoidProfileId }
+        val fallbackProfile = profiles.firstOrNull { it.profileId != avoidProfileId } ?: profiles.first()
+        val defaultProfileId = preferredProfile?.profileId
+            ?: existingDefault?.profileId
+            ?: fallbackProfile.profileId
+        return profiles.map { profile ->
+            profile.copy(isDefault = profile.profileId == defaultProfileId)
+        }
     }
 
     private fun generateProfileId(): String = "profile-${UUID.randomUUID()}"

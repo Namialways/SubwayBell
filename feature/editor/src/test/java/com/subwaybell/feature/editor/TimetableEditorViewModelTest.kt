@@ -57,6 +57,34 @@ class TimetableEditorViewModelTest {
     }
 
     @Test
+    fun loadsTheDefaultProfileFirstWhenDraftHasMultipleProfiles() = runTest {
+        val repository = FakeTimetableEditorRepository(
+            lines = listOf(timetableLine("line-1", name = "Line 1")),
+            draftsByLine = mutableMapOf(
+                "line-1" to timetableDraft(
+                    profiles = listOf(
+                        timetableProfileDraft(profileId = "workday", name = "Weekday", isDefault = false),
+                        timetableProfileDraft(profileId = "weekend", name = "Weekend", ruleType = TimetableRuleType.Weekend, isDefault = true),
+                    ),
+                    segments = listOf(
+                        timetableSegmentDraft(segmentId = "seg-workday", profileId = "workday"),
+                        timetableSegmentDraft(segmentId = "seg-weekend", profileId = "weekend"),
+                    ),
+                ),
+            ),
+        )
+        val viewModel = TimetableEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(TimetableEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        assertEquals("weekend", viewModel.state.value.selectedProfileId)
+        assertTrue(viewModel.state.value.selectedProfile?.isDefault == true)
+        assertEquals("seg-weekend", viewModel.state.value.selectedSegmentId)
+    }
+
+    @Test
     fun switchingLinesWithUnsavedChangesRequiresConfirmation() = runTest {
         val repository = FakeTimetableEditorRepository(
             lines = listOf(
@@ -116,6 +144,39 @@ class TimetableEditorViewModelTest {
         assertNull(viewModel.state.value.errorMessage)
         assertEquals("line-1", repository.lastSavedLineId)
         assertEquals("Weekday Peak", repository.lastSavedDraft?.profiles?.single()?.name)
+    }
+
+    @Test
+    fun selectingAnotherProfileAsDefaultClearsThePreviousDefault() = runTest {
+        val repository = FakeTimetableEditorRepository(
+            lines = listOf(timetableLine("line-1", name = "Line 1")),
+            draftsByLine = mutableMapOf(
+                "line-1" to timetableDraft(
+                    profiles = listOf(
+                        timetableProfileDraft(profileId = "workday", name = "Weekday", isDefault = true),
+                        timetableProfileDraft(profileId = "weekend", name = "Weekend", ruleType = TimetableRuleType.Weekend, isDefault = false),
+                    ),
+                    segments = listOf(
+                        timetableSegmentDraft(segmentId = "seg-a-b", profileId = "workday"),
+                        timetableSegmentDraft(segmentId = "seg-a-b-w", profileId = "weekend"),
+                    ),
+                ),
+            ),
+        )
+        val viewModel = TimetableEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(TimetableEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        viewModel.requestProfileChange("weekend")
+        advanceUntilIdle()
+        viewModel.toggleSelectedProfileDefault(true)
+        advanceUntilIdle()
+
+        val profiles = viewModel.state.value.profiles.associateBy { it.profileId }
+        assertFalse(profiles.getValue("workday").isDefault)
+        assertTrue(profiles.getValue("weekend").isDefault)
     }
 
     @Test
@@ -215,6 +276,38 @@ class TimetableEditorViewModelTest {
         assertEquals(listOf("workday"), viewModel.state.value.profiles.map { it.profileId })
         assertEquals(listOf("workday"), viewModel.state.value.segments.map { it.profileId }.distinct())
         assertEquals("workday", viewModel.state.value.selectedProfileId)
+    }
+
+    @Test
+    fun deletingTheDefaultProfilePromotesAnotherProfileToDefault() = runTest {
+        val repository = FakeTimetableEditorRepository(
+            lines = listOf(timetableLine("line-1", name = "Line 1")),
+            draftsByLine = mutableMapOf(
+                "line-1" to timetableDraft(
+                    profiles = listOf(
+                        timetableProfileDraft(profileId = "workday", name = "Weekday", isDefault = true),
+                        timetableProfileDraft(profileId = "weekend", name = "Weekend", ruleType = TimetableRuleType.Weekend, isDefault = false),
+                    ),
+                    segments = listOf(
+                        timetableSegmentDraft(segmentId = "seg-a-b", profileId = "workday"),
+                        timetableSegmentDraft(segmentId = "seg-a-b-w", profileId = "weekend"),
+                    ),
+                ),
+            ),
+        )
+        val viewModel = TimetableEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(TimetableEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        viewModel.deleteSelectedProfile()
+        advanceUntilIdle()
+
+        val profiles = viewModel.state.value.profiles.associateBy { it.profileId }
+        assertEquals(listOf("weekend"), viewModel.state.value.profiles.map { it.profileId })
+        assertTrue(profiles.getValue("weekend").isDefault)
+        assertEquals("weekend", viewModel.state.value.selectedProfileId)
     }
 
     @Test

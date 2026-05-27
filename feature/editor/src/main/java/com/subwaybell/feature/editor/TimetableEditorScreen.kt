@@ -331,8 +331,45 @@ private fun ProfileSection(
     state: TimetableEditorUiState,
     callbacks: TimetableEditorCallbacks,
 ) {
+    var profileMenuOpen by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Profiles", style = MaterialTheme.typography.titleMedium)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { profileMenuOpen = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("timetable-editor-profile-dropdown"),
+                enabled = state.profiles.isNotEmpty(),
+            ) {
+                Text(
+                    text = state.selectedProfile?.name ?: "Select profile",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DropdownMenu(
+                expanded = profileMenuOpen,
+                onDismissRequest = { profileMenuOpen = false },
+            ) {
+                state.profiles.forEach { profile ->
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("timetable-editor-profile-option-${profile.profileId}"),
+                        text = {
+                            Text(
+                                text = profile.name + if (profile.isDefault) " (Default)" else "",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        onClick = {
+                            profileMenuOpen = false
+                            callbacks.onRequestProfileChange(profile.profileId)
+                        },
+                    )
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = callbacks.onAddProfile) { Text("Add") }
             OutlinedButton(onClick = callbacks.onCopySelectedProfile) { Text("Copy") }

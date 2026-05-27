@@ -58,6 +58,10 @@ class RouteSessionController @Inject constructor(
         dispatch(RouteSessionEvent.TransferLocationSampled(sample))
     }
 
+    fun reportFatalDataError(message: String) {
+        dispatch(RouteSessionEvent.FatalDataError(message))
+    }
+
     fun pause() {
         dispatch(RouteSessionEvent.Pause)
     }

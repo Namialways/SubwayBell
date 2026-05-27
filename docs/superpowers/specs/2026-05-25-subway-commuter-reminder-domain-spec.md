@@ -129,6 +129,13 @@
 
 常用路线只保存站点组合，不保存提醒方式和提前几站。
 
+实现约定：
+
+- `transferStationIds` 保存用户选择的换乘节点。真实地铁数据里，同一物理换乘站在不同线路上可能对应不同 `stationId`，因此运行前会通过 `TransferRelation` 把一个换乘节点拆成“上一段到达节点”和“下一段出发节点”。
+- 多次换乘时，运行计划会为每个换乘点选择一组入站/出站节点，并验证这些节点能串成从始发站到终点站的完整路径。
+- 如果两条线临时使用同一个 `stationId` 表示换乘点，运行计划也允许把它当作入站和出站都是同一节点的简化换乘。
+- 提醒方式、提前站数、日历类型仍从全局 `ReminderSettings` 读取；常用路线只负责描述站点组合。
+
 ### 2.8 ReminderSettings
 
 全局提醒设置。
@@ -302,13 +309,24 @@ JSON 是 UI 编辑器数据的导入导出格式。
 字段：
 
 - `segmentIndex`
-- `fromStationId`
-- `toStationId`
 - `lineId`
 - `direction`
+- `fromStationId`
+- `toStationId`
 - `plannedStations`
 - `plannedDurations`
+- `targetStationId`
+- `targetType`
 - `transferAfterSegment`
+
+`RouteSessionPlan` 在运行前由 `RoutePreset`、线路节点、换乘关系、时刻表 profile、站间耗时和全局设置生成。它需要携带：
+
+- `routeId`
+- `calendarProfileId`
+- `settings`
+- `segments`
+
+这样前台服务加载完本地数据后，可以直接把计划交给 `RouteSessionController.loadRouteData()`，不需要 UI 再参与推导。
 
 ## 7. 会话状态机
 

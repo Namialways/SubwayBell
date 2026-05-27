@@ -14,11 +14,19 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class RouteSessionService : Service() {
     @Inject lateinit var controller: RouteSessionController
     @Inject lateinit var permissionManager: SessionPermissionManager
+    @Inject lateinit var planRepository: DefaultSessionPlanRepository
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -40,6 +48,7 @@ class RouteSessionService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         controller.stop()
         super.onDestroy()
     }
@@ -55,6 +64,21 @@ class RouteSessionService : Service() {
 
         controller.start(routeId)
         startForegroundCompat(buildNotification("Preparing route", "Commute reminder is running"))
+        serviceScope.launch {
+            runCatching {
+                planRepository.buildRouteSessionPlan(routeId)
+            }.onSuccess { plan ->
+                controller.loadRouteData(
+                    settings = plan.settings,
+                    segments = plan.segments,
+                    calendarProfileId = plan.calendarProfileId,
+                )
+            }.onFailure { error ->
+                val message = error.message ?: "Unable to load route data"
+                controller.reportFatalDataError(message)
+                startForegroundCompat(buildNotification("Route data error", message))
+            }
+        }
         return START_STICKY
     }
 

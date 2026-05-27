@@ -184,6 +184,19 @@ flowchart TD
     H --> I[继续下一段]
 ```
 
+### 7.1 会话启动数据链路
+
+当前实现采用以下启动链路：
+
+1. 首页选择常用路线后，通过 Navigation 参数把 `routeId` 传入会话页。
+2. `SessionViewModel` 读取 `routeId` 和当前权限状态，权限满足前台启动条件时启动 `RouteSessionService`。
+3. `RouteSessionService` 先进入前台服务并让 `RouteSessionController` 进入 `Preparing`，再异步加载本地数据。
+4. `DefaultSessionPlanRepository` 从 `SubwayArchiveRepository` 导出当前 Room/DataStore 快照。
+5. `SessionPlanFactory` 把 archive 映射为领域对象，并交给 `RouteSessionPlanner` 生成 `RouteSessionPlan`。
+6. 计划生成成功后调用 `loadRouteData(settings, segments, calendarProfileId)`，状态机进入 `Running`；数据缺失或时刻表不完整时进入 `Error`。
+
+这个链路保证 UI 配置、JSON 导入和运行时提醒使用同一套数据结构。
+
 ## 8. 数据流建议
 
 推荐把数据流做成单向：

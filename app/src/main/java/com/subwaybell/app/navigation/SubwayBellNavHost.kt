@@ -1,5 +1,6 @@
 package com.subwaybell.app.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -13,6 +14,7 @@ import com.subwaybell.feature.editor.LineListScreen
 import com.subwaybell.feature.editor.TimetableEditorScreen
 import com.subwaybell.feature.home.HomeScreen
 import com.subwaybell.feature.session.SessionScreen
+import com.subwaybell.feature.session.SessionRouteArgs
 import com.subwaybell.feature.settings.SettingsScreen
 
 @Composable
@@ -25,13 +27,22 @@ fun SubwayBellNavHost() {
     ) {
         composable(SubwayBellRoute.Home) {
             HomeScreen(
-                onStartRoute = { navController.navigate(SubwayBellRoute.Session) },
+                onStartRoute = { routeId -> navController.navigate(SubwayBellRoute.session(routeId)) },
                 onOpenRoutes = { navController.navigate(SubwayBellRoute.RouteList) },
                 onOpenLines = { navController.navigate(SubwayBellRoute.LineList) },
                 onOpenSettings = { navController.navigate(SubwayBellRoute.Settings) },
             )
         }
-        composable(SubwayBellRoute.Session) {
+        composable(
+            route = SubwayBellRoute.Session,
+            arguments = listOf(
+                navArgument(SessionRouteArgs.RouteId) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = ""
+                },
+            ),
+        ) {
             SessionScreen(onBack = { navController.popBackStack() })
         }
         composable(SubwayBellRoute.RouteList) {
@@ -92,7 +103,7 @@ fun SubwayBellNavHost() {
 
 object SubwayBellRoute {
     const val Home = "home"
-    const val Session = "session"
+    const val Session = "session?routeId={${SessionRouteArgs.RouteId}}"
     const val RouteList = "routes"
     const val RouteNew = "routes/new"
     const val RouteIdArg = "routeId"
@@ -106,6 +117,7 @@ object SubwayBellRoute {
     const val Settings = "settings"
 
     fun routeEditor(routeId: String): String = "routes/$routeId/edit"
+    fun session(routeId: String): String = "session?routeId=${Uri.encode(routeId)}"
     fun lineEditor(lineId: String): String = "editor/line/$lineId"
     fun timetableEditor(lineId: String? = null): String =
         if (lineId.isNullOrBlank()) {

@@ -12,10 +12,14 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
+interface SessionPermissionReader {
+    fun currentStatus(): SessionPermissionStatus
+}
+
 class SessionPermissionManager @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
-    fun currentStatus(): SessionPermissionStatus =
+) : SessionPermissionReader {
+    override fun currentStatus(): SessionPermissionStatus =
         SessionPermissionStatus(
             fineLocationGranted = isGranted(Manifest.permission.ACCESS_FINE_LOCATION),
             backgroundLocationGranted = isBackgroundLocationGranted(),

@@ -50,6 +50,21 @@ class RouteSessionControllerTest {
         assertEquals(1, controller.state.value.currentSegmentIndex)
     }
 
+    @Test
+    fun destinationReachedCompletesSessionAfterDestinationAlert() {
+        controller.start("commute", startedAtEpochMillis = 0)
+        controller.loadRouteData(
+            settings = ReminderSettings.default(),
+            segments = listOf(destinationSegment()),
+            calendarProfileId = "workday",
+        )
+
+        controller.onStationProgress("near")
+        controller.onDestinationReached()
+
+        assertEquals(SessionPhase.Completed, controller.state.value.phase)
+    }
+
     private fun startRunningSession() {
         controller.start("commute", startedAtEpochMillis = 0)
         controller.loadRouteData(

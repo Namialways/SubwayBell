@@ -14,6 +14,20 @@ data class SessionStationLocation(
 )
 
 class SessionLocationCorrectionMapper @Inject constructor() {
+    fun isDestinationReached(
+        state: RouteSessionState,
+        stationLocations: Map<String, SessionStationLocation>,
+        sample: LocationSample,
+    ): Boolean {
+        if (state.phase != SessionPhase.ApproachingDestination && state.phase != SessionPhase.Alerting) {
+            return false
+        }
+
+        val segment = state.segments.getOrNull(state.currentSegmentIndex) ?: return false
+        val destination = stationLocations[segment.targetStationId] ?: return false
+        return destination.contains(sample)
+    }
+
     fun mapTransferSample(
         state: RouteSessionState,
         stationLocations: Map<String, SessionStationLocation>,

@@ -427,7 +427,7 @@ stateDiagram-v2
 当前实现：
 
 - `RouteSessionController` 收到换乘提醒 effect 后打开 `TransferWindow`。
-- `SessionLocationCorrectionCoordinator` 只在 `TransferWindow` 内订阅 `LocationClient.locationUpdates()`。
+- `SessionLocationCorrectionCoordinator` 只在 `TransferWindow`、`ApproachingDestination` 和 `Alerting` 等纠偏窗口内订阅 `LocationClient.locationUpdates()`。
 - `SubwayLocationRequest.intervalMillis` 使用 `ReminderSettings.locationTickSeconds`，默认 15 秒。
 - `SessionLocationCorrectionMapper` 根据原线路换乘节点、下一线路出发节点和下一站的定位半径，把 `LocationSample` 转成 `TransferLocationSample`。
 - 如果当前路线没有可用站点坐标，或定位流不可用，则触发 `LocationUnavailable`，状态机回到时刻表兜底。
@@ -449,6 +449,13 @@ stateDiagram-v2
 接近终点时，如果定位显示仍明显远离目标站，则延后提醒或重复提醒。
 
 如果定位不可用，则继续使用时刻表和 `delayOffsetSeconds` 推算。
+
+当前实现：
+
+- 终点提醒进入 `ApproachingDestination` 或 `Alerting` 后，定位 coordinator 会启动短窗口采样。
+- `SessionLocationCorrectionMapper.isDestinationReached()` 会用当前段 `targetStationId` 的坐标和半径判断是否已经进入终点站范围。
+- 命中终点范围后调用 `RouteSessionController.onDestinationReached()`，状态机进入 `Completed`。
+- 如果终点坐标缺失，仍保持原有时刻表/手动确认兜底；后续可继续增加“距离终点过远时延后提醒”的策略。
 
 ## 10. 晚点递推
 

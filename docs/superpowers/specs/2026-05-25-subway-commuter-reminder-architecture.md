@@ -206,6 +206,12 @@ flowchart TD
 5. 多个有效样本确认换乘后，controller 自动发送 `NextSegmentStarted`，会话回到下一段 `Running`。
 6. 坐标缺失或定位不可用时，发送 `LocationUnavailable`，继续使用时刻表推算。
 
+终点纠偏复用同一条定位管线：
+
+1. 会话进入 `ApproachingDestination` 或 `Alerting` 后启动短窗口采样。
+2. mapper 判断当前位置是否进入当前段 `targetStationId` 的半径。
+3. 命中后调用 `DestinationReached`，会话进入 `Completed`。
+
 ## 8. 数据流建议
 
 推荐把数据流做成单向：

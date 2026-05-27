@@ -22,17 +22,19 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
         states: StateFlow<RouteSessionState>,
         stationLocations: () -> Map<String, SessionStationLocation>,
         onTransferSample: (TransferLocationSample) -> Unit,
+        onDestinationReached: () -> Unit,
         onLocationUnavailable: () -> Unit,
     ): Job = scope.launch {
         var locationJob: Job? = null
         states.collect { state ->
-            if (state.phase == SessionPhase.TransferWindow) {
+            if (state.isLocationCorrectionWindow()) {
                 if (locationJob?.isActive != true) {
-                    locationJob = startTransferLocationUpdates(
+                    locationJob = startLocationCorrectionUpdates(
                         state = state,
                         states = states,
                         stationLocations = stationLocations,
                         onTransferSample = onTransferSample,
+                        onDestinationReached = onDestinationReached,
                         onLocationUnavailable = onLocationUnavailable,
                     )
                 }
@@ -43,11 +45,12 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
         }
     }
 
-    private fun CoroutineScope.startTransferLocationUpdates(
+    private fun CoroutineScope.startLocationCorrectionUpdates(
         state: RouteSessionState,
         states: StateFlow<RouteSessionState>,
         stationLocations: () -> Map<String, SessionStationLocation>,
         onTransferSample: (TransferLocationSample) -> Unit,
+        onDestinationReached: () -> Unit,
         onLocationUnavailable: () -> Unit,
     ): Job = launch {
         try {
@@ -55,7 +58,7 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
                 val locations = stationLocations()
                 if (locations.isEmpty()) {
                     onLocationUnavailable()
-                } else {
+                } else if (states.value.phase == SessionPhase.TransferWindow) {
                     onTransferSample(
                         mapper.mapTransferSample(
                             state = states.value,
@@ -63,6 +66,8 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
                             sample = sample,
                         ),
                     )
+                } else if (mapper.isDestinationReached(states.value, locations, sample)) {
+                    onDestinationReached()
                 }
             }
         } catch (error: Throwable) {
@@ -78,4 +83,9 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
             minUpdateIntervalMillis = minOf(5_000L, intervalMillis),
         )
     }
+
+    private fun RouteSessionState.isLocationCorrectionWindow(): Boolean =
+        phase == SessionPhase.TransferWindow ||
+            phase == SessionPhase.ApproachingDestination ||
+            phase == SessionPhase.Alerting
 }

@@ -56,6 +56,44 @@ class SessionLocationCorrectionMapperTest {
         assertFalse(mapped.nearNextLineNextStation)
     }
 
+    @Test
+    fun reportsDestinationReachedWhenLocationIsInsideDestinationRadius() {
+        val state = transferWindowState().copy(
+            phase = SessionPhase.ApproachingDestination,
+            currentSegmentIndex = 1,
+        )
+        val locations = mapOf(
+            "end" to SessionStationLocation("end", latitude = 39.01, longitude = 116.01, radiusMeters = 160),
+        )
+
+        val reached = SessionLocationCorrectionMapper().isDestinationReached(
+            state = state,
+            stationLocations = locations,
+            sample = sample(latitude = 39.01, longitude = 116.01, capturedAt = 450_000),
+        )
+
+        assertTrue(reached)
+    }
+
+    @Test
+    fun doesNotReportDestinationReachedWhenLocationIsOutsideDestinationRadius() {
+        val state = transferWindowState().copy(
+            phase = SessionPhase.Alerting,
+            currentSegmentIndex = 1,
+        )
+        val locations = mapOf(
+            "end" to SessionStationLocation("end", latitude = 39.01, longitude = 116.01, radiusMeters = 120),
+        )
+
+        val reached = SessionLocationCorrectionMapper().isDestinationReached(
+            state = state,
+            stationLocations = locations,
+            sample = sample(latitude = 39.02, longitude = 116.02, capturedAt = 450_000),
+        )
+
+        assertFalse(reached)
+    }
+
     private fun transferWindowState() = RouteSessionState.running(
         routeId = "commute",
         startedAtEpochMillis = 0,

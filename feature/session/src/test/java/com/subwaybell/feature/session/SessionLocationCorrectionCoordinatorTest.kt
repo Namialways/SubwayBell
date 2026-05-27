@@ -34,6 +34,7 @@ class SessionLocationCorrectionCoordinatorTest {
             states = states,
             stationLocations = { stationLocations() },
             onTransferSample = { sample -> samples += sample },
+            onDestinationReached = {},
             onLocationUnavailable = {},
         )
         advanceUntilIdle()
@@ -49,7 +50,7 @@ class SessionLocationCorrectionCoordinatorTest {
     }
 
     @Test
-    fun doesNotCollectLocationsOutsideTransferWindow() = runTest {
+    fun doesNotCollectLocationsOutsideCorrectionWindows() = runTest {
         val client = FakeLocationClient()
         val states = MutableStateFlow(transferWindowState().copy(phase = SessionPhase.Running))
         val samples = mutableListOf<TransferLocationSample>()
@@ -59,6 +60,7 @@ class SessionLocationCorrectionCoordinatorTest {
             states = states,
             stationLocations = { stationLocations() },
             onTransferSample = { sample -> samples += sample },
+            onDestinationReached = {},
             onLocationUnavailable = {},
         )
         advanceUntilIdle()
@@ -68,6 +70,36 @@ class SessionLocationCorrectionCoordinatorTest {
 
         assertEquals(emptyList<SubwayLocationRequest>(), client.requests)
         assertEquals(emptyList<TransferLocationSample>(), samples)
+
+        job.cancel()
+    }
+
+    @Test
+    fun collectsDestinationWindowLocationsAndReportsDestinationReached() = runTest {
+        val client = FakeLocationClient()
+        val states = MutableStateFlow(
+            transferWindowState().copy(
+                phase = SessionPhase.ApproachingDestination,
+                currentSegmentIndex = 1,
+            ),
+        )
+        var destinationReachedCount = 0
+
+        val job = SessionLocationCorrectionCoordinator(client, SessionLocationCorrectionMapper()).start(
+            scope = this,
+            states = states,
+            stationLocations = { stationLocations() + ("end" to SessionStationLocation("end", 39.01, 116.01, 160)) },
+            onTransferSample = { _ -> },
+            onDestinationReached = { destinationReachedCount += 1 },
+            onLocationUnavailable = {},
+        )
+        advanceUntilIdle()
+
+        client.emit(sample(latitude = 39.01, longitude = 116.01, capturedAt = 450_000))
+        advanceUntilIdle()
+
+        assertEquals(listOf(15_000L), client.requests.map { it.intervalMillis })
+        assertEquals(1, destinationReachedCount)
 
         job.cancel()
     }
@@ -83,6 +115,7 @@ class SessionLocationCorrectionCoordinatorTest {
             states = states,
             stationLocations = { emptyMap() },
             onTransferSample = { _ -> },
+            onDestinationReached = {},
             onLocationUnavailable = { unavailableCount += 1 },
         )
         advanceUntilIdle()

@@ -40,6 +40,7 @@ class RouteSessionService : Service() {
             states = controller.state,
             stationLocations = { stationLocations },
             onTransferSample = controller::onTransferLocationSample,
+            onDestinationReached = controller::onDestinationReached,
             onLocationUnavailable = controller::onLocationUnavailable,
         )
     }

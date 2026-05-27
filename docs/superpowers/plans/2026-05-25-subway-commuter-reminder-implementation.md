@@ -610,7 +610,8 @@ Current implementation note, 2026-05-27:
 - Added transfer/destination-window location collection: `RouteSessionService` observes controller state, `SessionLocationCorrectionCoordinator` starts `LocationClient.locationUpdates()` only during correction windows, and `SessionLocationCorrectionMapper` converts raw GPS samples into transfer confirmation or destination completion signals.
 - Added station-progress detection from location samples inside correction windows; matching a current-segment station updates `delayOffsetSeconds` from actual arrival time.
 - Added `SessionProgressFormatter` so the foreground notification and session screen show the same active phase, current segment, next alert station, target station, and delay/early offset.
-- Still pending for this task: runtime permission request UI and manual device smoke testing.
+- Added runtime permission guidance on the session screen: missing required permissions and warnings now produce action buttons for required runtime permissions, background location, and battery optimization exemption.
+- Still pending for this task: manual device smoke testing.
 
 - [ ] **Step 6: Run build**
 

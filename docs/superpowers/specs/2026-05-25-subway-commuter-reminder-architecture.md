@@ -197,6 +197,15 @@ flowchart TD
 
 这个链路保证 UI 配置、JSON 导入和运行时提醒使用同一套数据结构。
 
+定位纠偏链路：
+
+1. 状态机根据站点进度或时刻表 tick 触发换乘提醒。
+2. `RouteSessionController` 处理 `EnableTransferLocationCorrection` effect，并把会话推进到 `TransferWindow`。
+3. `SessionLocationCorrectionCoordinator` 在该窗口内启动 `LocationClient.locationUpdates()`，间隔使用设置里的 `locationTickSeconds`。
+4. `SessionLocationCorrectionMapper` 使用站点坐标和半径，将原始 `LocationSample` 转换为 `TransferLocationSample`。
+5. 多个有效样本确认换乘后，controller 自动发送 `NextSegmentStarted`，会话回到下一段 `Running`。
+6. 坐标缺失或定位不可用时，发送 `LocationUnavailable`，继续使用时刻表推算。
+
 ## 8. 数据流建议
 
 推荐把数据流做成单向：

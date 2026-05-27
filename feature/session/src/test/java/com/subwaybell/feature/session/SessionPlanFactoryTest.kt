@@ -33,6 +33,19 @@ class SessionPlanFactoryTest {
         assertEquals(listOf(SegmentTarget.Transfer, SegmentTarget.Destination), plan.segments.map { it.targetType })
     }
 
+    @Test
+    fun buildsRouteDataWithStationLocationsForCorrectionWindows() {
+        val data = SessionPlanFactory().buildRouteData(
+            archive = archive(),
+            routeId = "morning-commute",
+            calendarDate = LocalDate.of(2026, 5, 25),
+        )
+
+        assertEquals("morning-commute", data.plan.routeId)
+        assertEquals(setOf("a", "b", "transfer", "transfer-next", "c", "end"), data.stationLocations.keys)
+        assertEquals(250, data.stationLocations.getValue("transfer-next").radiusMeters)
+    }
+
     private fun archive() = SubwayBellArchive(
         schemaVersion = 2,
         exportedAt = "2026-05-25T00:00:00+08:00",
@@ -106,6 +119,8 @@ class SessionPlanFactoryTest {
         name = stationId,
         aliases = emptyList(),
         order = order,
+        latitude = 39.0 + order * 0.001,
+        longitude = 116.0 + order * 0.001,
     )
 
     private fun segment(segmentId: String, lineId: String, from: String, to: String, seconds: Int) =

@@ -8,6 +8,11 @@ import com.subwaybell.core.domain.session.RouteSessionPlanner
 import java.time.LocalDate
 import javax.inject.Inject
 
+data class SessionRouteData(
+    val plan: RouteSessionPlan,
+    val stationLocations: Map<String, SessionStationLocation>,
+)
+
 class SessionPlanFactory @Inject constructor() {
     private val planner = RouteSessionPlanner()
 
@@ -15,14 +20,25 @@ class SessionPlanFactory @Inject constructor() {
         archive: SubwayBellArchive,
         routeId: String,
         calendarDate: LocalDate,
-    ): RouteSessionPlan {
+    ): RouteSessionPlan =
+        buildRouteData(
+            archive = archive,
+            routeId = routeId,
+            calendarDate = calendarDate,
+        ).plan
+
+    fun buildRouteData(
+        archive: SubwayBellArchive,
+        routeId: String,
+        calendarDate: LocalDate,
+    ): SessionRouteData {
         val entities = SubwayArchiveMapper.archiveToEntities(archive)
         val routeEntity = entities.routePresets.firstOrNull { it.routeId == routeId }
             ?: error("Route not found: $routeId")
         val stationsByLine = entities.stations.groupBy { it.lineId }
         val routeTransfers = entities.routePresetTransfers.filter { it.routeId == routeId }
 
-        return SubwayArchiveMapper.run {
+        val plan = SubwayArchiveMapper.run {
             planner.build(
                 RouteSessionPlanRequest(
                     routePreset = routeEntity.toDomain(routeTransfers),
@@ -36,5 +52,21 @@ class SessionPlanFactory @Inject constructor() {
                 ),
             )
         }
+
+        val stationLocations = entities.stations.mapNotNull { station ->
+            val latitude = station.latitude ?: return@mapNotNull null
+            val longitude = station.longitude ?: return@mapNotNull null
+            station.stationId to SessionStationLocation(
+                stationId = station.stationId,
+                latitude = latitude,
+                longitude = longitude,
+                radiusMeters = station.radiusMeters,
+            )
+        }.toMap()
+
+        return SessionRouteData(
+            plan = plan,
+            stationLocations = stationLocations,
+        )
     }
 }

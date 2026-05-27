@@ -16,6 +16,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -25,12 +26,22 @@ class RouteSessionService : Service() {
     @Inject lateinit var controller: RouteSessionController
     @Inject lateinit var permissionManager: SessionPermissionManager
     @Inject lateinit var planRepository: DefaultSessionPlanRepository
+    @Inject lateinit var locationCoordinator: SessionLocationCorrectionCoordinator
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var stationLocations: Map<String, SessionStationLocation> = emptyMap()
+    private var locationCoordinatorJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
+        locationCoordinatorJob = locationCoordinator.start(
+            scope = serviceScope,
+            states = controller.state,
+            stationLocations = { stationLocations },
+            onTransferSample = controller::onTransferLocationSample,
+            onLocationUnavailable = controller::onLocationUnavailable,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -48,6 +59,8 @@ class RouteSessionService : Service() {
     }
 
     override fun onDestroy() {
+        locationCoordinatorJob?.cancel()
+        locationCoordinatorJob = null
         serviceScope.cancel()
         controller.stop()
         super.onDestroy()
@@ -66,8 +79,10 @@ class RouteSessionService : Service() {
         startForegroundCompat(buildNotification("Preparing route", "Commute reminder is running"))
         serviceScope.launch {
             runCatching {
-                planRepository.buildRouteSessionPlan(routeId)
-            }.onSuccess { plan ->
+                planRepository.buildRouteSessionData(routeId)
+            }.onSuccess { data ->
+                stationLocations = data.stationLocations
+                val plan = data.plan
                 controller.loadRouteData(
                     settings = plan.settings,
                     segments = plan.segments,

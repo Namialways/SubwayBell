@@ -6,6 +6,7 @@ import com.subwaybell.core.domain.session.RouteSessionEffect
 import com.subwaybell.core.domain.session.RouteSessionEngine
 import com.subwaybell.core.domain.session.RouteSessionEvent
 import com.subwaybell.core.domain.session.RouteSessionState
+import com.subwaybell.core.domain.session.SessionPhase
 import com.subwaybell.core.domain.session.TransferLocationSample
 import com.subwaybell.core.domain.model.ReminderSettings
 import javax.inject.Inject
@@ -56,6 +57,17 @@ class RouteSessionController @Inject constructor(
 
     fun onTransferLocationSample(sample: TransferLocationSample) {
         dispatch(RouteSessionEvent.TransferLocationSampled(sample))
+        if (mutableState.value.phase == SessionPhase.TransferConfirmed) {
+            dispatch(RouteSessionEvent.NextSegmentStarted)
+        }
+    }
+
+    fun onLocationUnavailable() {
+        dispatch(RouteSessionEvent.LocationUnavailable)
+    }
+
+    fun onDestinationReached() {
+        dispatch(RouteSessionEvent.DestinationReached)
     }
 
     fun reportFatalDataError(message: String) {
@@ -99,7 +111,7 @@ class RouteSessionController @Inject constructor(
             when (effect) {
                 is RouteSessionEffect.PlayTransferAlert -> alertPlayer.playTransferAlert(effect.mode)
                 is RouteSessionEffect.PlayDestinationAlert -> alertPlayer.playDestinationAlert(effect.mode)
-                RouteSessionEffect.EnableTransferLocationCorrection -> Unit
+                RouteSessionEffect.EnableTransferLocationCorrection -> dispatch(RouteSessionEvent.ArriveTransferWindow)
                 RouteSessionEffect.EnableDestinationLocationCorrection -> Unit
                 RouteSessionEffect.UseTimetableFallback -> Unit
             }

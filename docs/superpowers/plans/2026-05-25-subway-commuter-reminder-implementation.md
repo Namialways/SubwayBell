@@ -607,7 +607,8 @@ Current implementation note, 2026-05-27:
 - Transfer planning supports single or multiple station-specific transfer nodes through `TransferRelation`, while still allowing same-ID simplified transfers.
 - `RouteSessionService` now starts the controller, enters foreground mode, loads the route plan from local archive data, and reports data errors to the state machine.
 - `SessionViewModel` and `SessionScreen` now expose the active phase, route data loading state, permission state, restart/pause/resume/stop controls, and service start from the selected `routeId`.
-- Still pending for this task: real location sample collection, notification text based on next alert, runtime permission request UI, and manual device smoke testing.
+- Added transfer-window location collection: `RouteSessionService` observes controller state, `SessionLocationCorrectionCoordinator` starts `LocationClient.locationUpdates()` only during `TransferWindow`, and `SessionLocationCorrectionMapper` converts raw GPS samples into `TransferLocationSample`.
+- Still pending for this task: destination correction sampling, station-progress detection from location, notification text based on next alert, runtime permission request UI, and manual device smoke testing.
 
 - [ ] **Step 6: Run build**
 

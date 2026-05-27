@@ -328,6 +328,15 @@ JSON 是 UI 编辑器数据的导入导出格式。
 
 这样前台服务加载完本地数据后，可以直接把计划交给 `RouteSessionController.loadRouteData()`，不需要 UI 再参与推导。
 
+运行层还会从本地数据派生一份站点定位表：
+
+- `stationId`
+- `latitude`
+- `longitude`
+- `radiusMeters`
+
+这份定位表不进入状态机 reducer，而是供 feature/session 的定位纠偏 adapter 使用，把原始 GPS 样本转换成 `TransferLocationSample`。
+
 ## 7. 会话状态机
 
 状态：
@@ -414,6 +423,14 @@ stateDiagram-v2
 - 接近终点
 
 目标刷新间隔为 `locationTickSeconds`，默认 15 秒。
+
+当前实现：
+
+- `RouteSessionController` 收到换乘提醒 effect 后打开 `TransferWindow`。
+- `SessionLocationCorrectionCoordinator` 只在 `TransferWindow` 内订阅 `LocationClient.locationUpdates()`。
+- `SubwayLocationRequest.intervalMillis` 使用 `ReminderSettings.locationTickSeconds`，默认 15 秒。
+- `SessionLocationCorrectionMapper` 根据原线路换乘节点、下一线路出发节点和下一站的定位半径，把 `LocationSample` 转成 `TransferLocationSample`。
+- 如果当前路线没有可用站点坐标，或定位流不可用，则触发 `LocationUnavailable`，状态机回到时刻表兜底。
 
 ### 9.2 换乘成功判断
 

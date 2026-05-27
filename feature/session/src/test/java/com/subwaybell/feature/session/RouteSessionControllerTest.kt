@@ -65,6 +65,21 @@ class RouteSessionControllerTest {
         assertEquals(SessionPhase.Completed, controller.state.value.phase)
     }
 
+    @Test
+    fun stationProgressWithObservedTimeUpdatesDelayOffset() {
+        controller.start("commute", startedAtEpochMillis = 0)
+        controller.loadRouteData(
+            settings = ReminderSettings.default(),
+            segments = listOf(transferSegment()),
+            calendarProfileId = "workday",
+        )
+
+        controller.onStationProgress("b", observedAtEpochMillis = 165_000)
+
+        assertEquals("b", controller.state.value.currentStationId)
+        assertEquals(45, controller.state.value.delayOffsetSeconds)
+    }
+
     private fun startRunningSession() {
         controller.start("commute", startedAtEpochMillis = 0)
         controller.loadRouteData(

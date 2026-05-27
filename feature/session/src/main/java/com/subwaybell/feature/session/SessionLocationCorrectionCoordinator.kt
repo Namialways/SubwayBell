@@ -21,6 +21,7 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
         scope: CoroutineScope,
         states: StateFlow<RouteSessionState>,
         stationLocations: () -> Map<String, SessionStationLocation>,
+        onStationProgress: (StationProgressObservation) -> Unit,
         onTransferSample: (TransferLocationSample) -> Unit,
         onDestinationReached: () -> Unit,
         onLocationUnavailable: () -> Unit,
@@ -33,6 +34,7 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
                         state = state,
                         states = states,
                         stationLocations = stationLocations,
+                        onStationProgress = onStationProgress,
                         onTransferSample = onTransferSample,
                         onDestinationReached = onDestinationReached,
                         onLocationUnavailable = onLocationUnavailable,
@@ -49,6 +51,7 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
         state: RouteSessionState,
         states: StateFlow<RouteSessionState>,
         stationLocations: () -> Map<String, SessionStationLocation>,
+        onStationProgress: (StationProgressObservation) -> Unit,
         onTransferSample: (TransferLocationSample) -> Unit,
         onDestinationReached: () -> Unit,
         onLocationUnavailable: () -> Unit,
@@ -58,16 +61,20 @@ class SessionLocationCorrectionCoordinator @Inject constructor(
                 val locations = stationLocations()
                 if (locations.isEmpty()) {
                     onLocationUnavailable()
-                } else if (states.value.phase == SessionPhase.TransferWindow) {
-                    onTransferSample(
-                        mapper.mapTransferSample(
-                            state = states.value,
-                            stationLocations = locations,
-                            sample = sample,
-                        ),
-                    )
-                } else if (mapper.isDestinationReached(states.value, locations, sample)) {
-                    onDestinationReached()
+                } else {
+                    val currentState = states.value
+                    mapper.mapStationProgress(currentState, locations, sample)?.let(onStationProgress)
+                    if (currentState.phase == SessionPhase.TransferWindow) {
+                        onTransferSample(
+                            mapper.mapTransferSample(
+                                state = currentState,
+                                stationLocations = locations,
+                                sample = sample,
+                            ),
+                        )
+                    } else if (mapper.isDestinationReached(currentState, locations, sample)) {
+                        onDestinationReached()
+                    }
                 }
             }
         } catch (error: Throwable) {

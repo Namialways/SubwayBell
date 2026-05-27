@@ -28,23 +28,28 @@ class SessionLocationCorrectionCoordinatorTest {
         val client = FakeLocationClient()
         val states = MutableStateFlow(transferWindowState())
         val samples = mutableListOf<TransferLocationSample>()
+        val progress = mutableListOf<StationProgressObservation>()
 
         val job = SessionLocationCorrectionCoordinator(client, SessionLocationCorrectionMapper()).start(
             scope = this,
             states = states,
             stationLocations = { stationLocations() },
+            onStationProgress = { observation -> progress += observation },
             onTransferSample = { sample -> samples += sample },
             onDestinationReached = {},
             onLocationUnavailable = {},
         )
         advanceUntilIdle()
 
+        client.emit(sample(latitude = 39.0, longitude = 116.0, capturedAt = 240_000))
         client.emit(sample(latitude = 39.002, longitude = 116.002, capturedAt = 245_000))
         advanceUntilIdle()
 
         assertEquals(listOf(15_000L), client.requests.map { it.intervalMillis })
-        assertEquals(1, samples.size)
-        assertEquals(true, samples.single().nearNextLineNextStation)
+        assertEquals(2, samples.size)
+        assertEquals(true, samples.last().nearNextLineNextStation)
+        assertEquals("transfer-in", progress.single().stationId)
+        assertEquals(240_000L, progress.single().observedAtEpochMillis)
 
         job.cancel()
     }
@@ -59,6 +64,7 @@ class SessionLocationCorrectionCoordinatorTest {
             scope = this,
             states = states,
             stationLocations = { stationLocations() },
+            onStationProgress = { _ -> },
             onTransferSample = { sample -> samples += sample },
             onDestinationReached = {},
             onLocationUnavailable = {},
@@ -89,6 +95,7 @@ class SessionLocationCorrectionCoordinatorTest {
             scope = this,
             states = states,
             stationLocations = { stationLocations() + ("end" to SessionStationLocation("end", 39.01, 116.01, 160)) },
+            onStationProgress = { _ -> },
             onTransferSample = { _ -> },
             onDestinationReached = { destinationReachedCount += 1 },
             onLocationUnavailable = {},
@@ -114,6 +121,7 @@ class SessionLocationCorrectionCoordinatorTest {
             scope = this,
             states = states,
             stationLocations = { emptyMap() },
+            onStationProgress = { _ -> },
             onTransferSample = { _ -> },
             onDestinationReached = {},
             onLocationUnavailable = { unavailableCount += 1 },

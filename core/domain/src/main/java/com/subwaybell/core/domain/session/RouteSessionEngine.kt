@@ -1,6 +1,8 @@
 package com.subwaybell.core.domain.session
 
 class RouteSessionEngine {
+    private val delayOffsetCalculator = DelayOffsetCalculator()
+
     fun reduce(
         state: RouteSessionState,
         event: RouteSessionEvent,
@@ -23,7 +25,7 @@ class RouteSessionEngine {
             ),
         )
 
-        is RouteSessionEvent.StationProgress -> handleStationProgress(state, event.stationId)
+        is RouteSessionEvent.StationProgress -> handleStationProgress(state, event)
 
         is RouteSessionEvent.TimeTick -> handleTimeTick(state, event.nowEpochMillis)
 
@@ -171,9 +173,10 @@ class RouteSessionEngine {
 
     private fun handleStationProgress(
         state: RouteSessionState,
-        stationId: String,
+        event: RouteSessionEvent.StationProgress,
     ): RouteSessionTransition {
-        if (state.phase != SessionPhase.Running) {
+        val stationId = event.stationId
+        if (!state.phase.acceptsStationProgress()) {
             return RouteSessionTransition(state.copy(currentStationId = stationId))
         }
 
@@ -192,13 +195,55 @@ class RouteSessionEngine {
             return RouteSessionTransition(state.copy(currentStationId = stationId))
         }
 
+        val correctedState = applyStationDelayOffset(
+            state = state,
+            stationIndex = currentIndex,
+            observedAtEpochMillis = event.observedAtEpochMillis,
+        ).copy(currentStationId = stationId)
+
         val stationsUntilTarget = targetIndex - currentIndex
-        if (stationsUntilTarget < 0 || stationsUntilTarget > state.settings.advanceStationCount) {
-            return RouteSessionTransition(state.copy(currentStationId = stationId))
+        if (state.phase != SessionPhase.Running) {
+            return RouteSessionTransition(correctedState)
         }
 
-        return alertForSegment(state, segment, stationId)
+        if (stationsUntilTarget < 0 || stationsUntilTarget > state.settings.advanceStationCount) {
+            return RouteSessionTransition(correctedState)
+        }
+
+        return alertForSegment(correctedState, segment, stationId)
     }
+
+    private fun applyStationDelayOffset(
+        state: RouteSessionState,
+        stationIndex: Int,
+        observedAtEpochMillis: Long?,
+    ): RouteSessionState {
+        val actualEpochMillis = observedAtEpochMillis ?: return state
+        val startedAt = state.startedAtEpochMillis ?: return state
+        val segment = state.segments.getOrNull(state.currentSegmentIndex) ?: return state
+        val previousDurationSeconds = state.segments
+            .take(state.currentSegmentIndex)
+            .sumOf { it.plannedDurationsSeconds.sum() }
+        val stationDurationSeconds = segment.plannedDurationsSeconds
+            .take(stationIndex)
+            .sum()
+        val plannedEpochMillis = startedAt + (previousDurationSeconds + stationDurationSeconds) * 1_000L
+        return state.copy(
+            delayOffsetSeconds = delayOffsetCalculator.calculateOffsetSeconds(
+                plannedEpochMillis = plannedEpochMillis,
+                actualEpochMillis = actualEpochMillis,
+            ),
+            lastCorrectionAtEpochMillis = actualEpochMillis,
+        )
+    }
+
+    private fun SessionPhase.acceptsStationProgress(): Boolean =
+        this == SessionPhase.Running ||
+            this == SessionPhase.ApproachingTransfer ||
+            this == SessionPhase.TransferWindow ||
+            this == SessionPhase.TransferConfirmed ||
+            this == SessionPhase.ApproachingDestination ||
+            this == SessionPhase.Alerting
 
     private fun alertForSegment(
         state: RouteSessionState,

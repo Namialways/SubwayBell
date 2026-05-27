@@ -182,6 +182,79 @@ class RouteSessionEngineTest {
     }
 
     @Test
+    fun stationProgressWithActualTimeUpdatesDelayOffset() {
+        val state = runningState(
+            listOf(
+                transferSegment(
+                    stationIds = listOf("a", "b", "transfer"),
+                    plannedDurationsSeconds = listOf(120, 120),
+                ),
+            ),
+        )
+
+        val transition = engine.reduce(
+            state,
+            RouteSessionEvent.StationProgress(
+                stationId = "b",
+                observedAtEpochMillis = 165_001,
+            ),
+        )
+
+        assertEquals("b", transition.newState.currentStationId)
+        assertEquals(45, transition.newState.delayOffsetSeconds)
+        assertEquals(165_001L, transition.newState.lastCorrectionAtEpochMillis)
+    }
+
+    @Test
+    fun timeTickUsesDelayOffsetForLaterAlertTiming() {
+        val delayed = runningState(
+            listOf(
+                transferSegment(
+                    stationIds = listOf("a", "b", "transfer"),
+                    plannedDurationsSeconds = listOf(120, 120),
+                ),
+            ),
+        ).copy(delayOffsetSeconds = 45)
+
+        val beforeDelayedWindow = engine.reduce(
+            delayed,
+            RouteSessionEvent.TimeTick(nowEpochMillis = 121_000),
+        )
+        val insideDelayedWindow = engine.reduce(
+            delayed,
+            RouteSessionEvent.TimeTick(nowEpochMillis = 166_000),
+        )
+
+        assertEquals(SessionPhase.Running, beforeDelayedWindow.newState.phase)
+        assertEquals(SessionPhase.ApproachingTransfer, insideDelayedWindow.newState.phase)
+    }
+
+    @Test
+    fun stationProgressInTransferWindowCanStillUpdateDelayOffset() {
+        val state = runningState(
+            listOf(
+                transferSegment(
+                    stationIds = listOf("a", "b", "transfer"),
+                    plannedDurationsSeconds = listOf(120, 120),
+                ),
+                destinationSegment(),
+            ),
+        ).copy(phase = SessionPhase.TransferWindow)
+
+        val transition = engine.reduce(
+            state,
+            RouteSessionEvent.StationProgress(
+                stationId = "transfer",
+                observedAtEpochMillis = 270_001,
+            ),
+        )
+
+        assertEquals(SessionPhase.TransferWindow, transition.newState.phase)
+        assertEquals("transfer", transition.newState.currentStationId)
+        assertEquals(30, transition.newState.delayOffsetSeconds)
+    }
+
+    @Test
     fun pauseAndResumeRoundTrip() {
         val running = runningState(listOf(transferSegment()))
 

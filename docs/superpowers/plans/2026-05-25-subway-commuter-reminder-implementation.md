@@ -608,7 +608,8 @@ Current implementation note, 2026-05-27:
 - `RouteSessionService` now starts the controller, enters foreground mode, loads the route plan from local archive data, and reports data errors to the state machine.
 - `SessionViewModel` and `SessionScreen` now expose the active phase, route data loading state, permission state, restart/pause/resume/stop controls, and service start from the selected `routeId`.
 - Added transfer/destination-window location collection: `RouteSessionService` observes controller state, `SessionLocationCorrectionCoordinator` starts `LocationClient.locationUpdates()` only during correction windows, and `SessionLocationCorrectionMapper` converts raw GPS samples into transfer confirmation or destination completion signals.
-- Still pending for this task: station-progress detection from location, notification text based on next alert, runtime permission request UI, and manual device smoke testing.
+- Added station-progress detection from location samples inside correction windows; matching a current-segment station updates `delayOffsetSeconds` from actual arrival time.
+- Still pending for this task: notification text based on next alert, runtime permission request UI, and manual device smoke testing.
 
 - [ ] **Step 6: Run build**
 

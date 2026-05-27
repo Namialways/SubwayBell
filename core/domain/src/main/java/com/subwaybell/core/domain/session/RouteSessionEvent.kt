@@ -14,7 +14,10 @@ sealed interface RouteSessionEvent {
         val calendarProfileId: String,
     ) : RouteSessionEvent
 
-    data class StationProgress(val stationId: String) : RouteSessionEvent
+    data class StationProgress(
+        val stationId: String,
+        val observedAtEpochMillis: Long? = null,
+    ) : RouteSessionEvent
 
     data class TimeTick(val nowEpochMillis: Long) : RouteSessionEvent
 

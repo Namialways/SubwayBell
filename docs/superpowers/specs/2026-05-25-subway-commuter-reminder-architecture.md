@@ -206,6 +206,8 @@ flowchart TD
 5. 多个有效样本确认换乘后，controller 自动发送 `NextSegmentStarted`，会话回到下一段 `Running`。
 6. 坐标缺失或定位不可用时，发送 `LocationUnavailable`，继续使用时刻表推算。
 
+同一批定位样本也会先尝试匹配当前段内的站点半径；命中站点时，controller 会发送带实际时间的 `StationProgress`。领域状态机据此更新 `delayOffsetSeconds`，后续提醒继续按“计划时间 + 偏移”递推。
+
 终点纠偏复用同一条定位管线：
 
 1. 会话进入 `ApproachingDestination` 或 `Alerting` 后启动短窗口采样。

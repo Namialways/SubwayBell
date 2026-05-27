@@ -51,8 +51,13 @@ class RouteSessionController @Inject constructor(
         )
     }
 
-    fun onStationProgress(stationId: String) {
-        dispatch(RouteSessionEvent.StationProgress(stationId))
+    fun onStationProgress(stationId: String, observedAtEpochMillis: Long? = null) {
+        dispatch(
+            RouteSessionEvent.StationProgress(
+                stationId = stationId,
+                observedAtEpochMillis = observedAtEpochMillis,
+            ),
+        )
     }
 
     fun onTransferLocationSample(sample: TransferLocationSample) {

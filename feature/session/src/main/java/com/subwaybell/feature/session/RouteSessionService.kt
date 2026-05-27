@@ -39,6 +39,9 @@ class RouteSessionService : Service() {
             scope = serviceScope,
             states = controller.state,
             stationLocations = { stationLocations },
+            onStationProgress = { observation ->
+                controller.onStationProgress(observation.stationId, observation.observedAtEpochMillis)
+            },
             onTransferSample = controller::onTransferLocationSample,
             onDestinationReached = controller::onDestinationReached,
             onLocationUnavailable = controller::onLocationUnavailable,

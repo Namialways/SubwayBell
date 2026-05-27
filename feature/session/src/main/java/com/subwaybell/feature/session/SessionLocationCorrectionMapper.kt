@@ -13,7 +13,36 @@ data class SessionStationLocation(
     val radiusMeters: Int,
 )
 
+data class StationProgressObservation(
+    val stationId: String,
+    val observedAtEpochMillis: Long,
+)
+
 class SessionLocationCorrectionMapper @Inject constructor() {
+    fun mapStationProgress(
+        state: RouteSessionState,
+        stationLocations: Map<String, SessionStationLocation>,
+        sample: LocationSample,
+    ): StationProgressObservation? {
+        val segment = state.segments.getOrNull(state.currentSegmentIndex) ?: return null
+        return segment.stationIds
+            .asSequence()
+            .mapNotNull { stationId ->
+                val location = stationLocations[stationId] ?: return@mapNotNull null
+                if (!location.contains(sample)) return@mapNotNull null
+                location to sample.distanceToMeters(location.latitude, location.longitude)
+            }
+            .minByOrNull { it.second }
+            ?.first
+            ?.stationId
+            ?.let { stationId ->
+                StationProgressObservation(
+                    stationId = stationId,
+                    observedAtEpochMillis = sample.capturedAtEpochMillis,
+                )
+            }
+    }
+
     fun isDestinationReached(
         state: RouteSessionState,
         stationLocations: Map<String, SessionStationLocation>,

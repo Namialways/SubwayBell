@@ -429,6 +429,7 @@ stateDiagram-v2
 - `RouteSessionController` 收到换乘提醒 effect 后打开 `TransferWindow`。
 - `SessionLocationCorrectionCoordinator` 只在 `TransferWindow`、`ApproachingDestination` 和 `Alerting` 等纠偏窗口内订阅 `LocationClient.locationUpdates()`。
 - `SubwayLocationRequest.intervalMillis` 使用 `ReminderSettings.locationTickSeconds`，默认 15 秒。
+- 每个定位样本会先尝试匹配当前段内的站点坐标半径；如果命中站点，则向状态机发送带 `observedAtEpochMillis` 的 `StationProgress`，用于更新晚点偏移。
 - `SessionLocationCorrectionMapper` 根据原线路换乘节点、下一线路出发节点和下一站的定位半径，把 `LocationSample` 转成 `TransferLocationSample`。
 - 如果当前路线没有可用站点坐标，或定位流不可用，则触发 `LocationUnavailable`，状态机回到时刻表兜底。
 
@@ -469,6 +470,12 @@ stateDiagram-v2
 4. 后续站点预计时间 = 计划时间 + `delayOffsetSeconds`
 
 如果后续再次获得有效定位，则重新计算偏移。
+
+当前实现：
+
+- `StationProgress` 支持可选 `observedAtEpochMillis`。
+- 状态机在 `Running`、换乘窗口和终点提醒窗口内收到实际到站时间后，会按当前段站间计划耗时计算该站点的计划到达时间，并更新 `delayOffsetSeconds`。
+- 后续 `TimeTick` 会使用 `delayOffsetSeconds` 调整提醒窗口，避免列车晚点或提前时仍按旧时刻表提醒。
 
 ## 11. 错误和兜底
 

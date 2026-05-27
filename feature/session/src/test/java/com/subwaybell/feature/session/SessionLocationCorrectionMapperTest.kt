@@ -10,6 +10,7 @@ import com.subwaybell.core.domain.session.SegmentTarget
 import com.subwaybell.core.domain.session.SessionPhase
 import com.subwaybell.core.location.LocationSample
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,6 +93,41 @@ class SessionLocationCorrectionMapperTest {
         )
 
         assertFalse(reached)
+    }
+
+    @Test
+    fun mapsLocationNearCurrentSegmentStationToStationProgress() {
+        val state = transferWindowState().copy(phase = SessionPhase.Running)
+        val locations = mapOf(
+            "a" to SessionStationLocation("a", latitude = 39.0, longitude = 116.0, radiusMeters = 120),
+            "b" to SessionStationLocation("b", latitude = 39.005, longitude = 116.005, radiusMeters = 140),
+            "transfer-in" to SessionStationLocation("transfer-in", latitude = 39.01, longitude = 116.01, radiusMeters = 140),
+        )
+
+        val progress = SessionLocationCorrectionMapper().mapStationProgress(
+            state = state,
+            stationLocations = locations,
+            sample = sample(latitude = 39.005, longitude = 116.005, capturedAt = 166_000),
+        )
+
+        assertEquals("b", progress?.stationId)
+        assertEquals(166_000L, progress?.observedAtEpochMillis)
+    }
+
+    @Test
+    fun ignoresLocationThatIsNotNearAnyCurrentSegmentStation() {
+        val state = transferWindowState().copy(phase = SessionPhase.Running)
+        val locations = mapOf(
+            "b" to SessionStationLocation("b", latitude = 39.005, longitude = 116.005, radiusMeters = 80),
+        )
+
+        val progress = SessionLocationCorrectionMapper().mapStationProgress(
+            state = state,
+            stationLocations = locations,
+            sample = sample(latitude = 39.02, longitude = 116.02, capturedAt = 166_000),
+        )
+
+        assertEquals(null, progress)
     }
 
     private fun transferWindowState() = RouteSessionState.running(

@@ -12,7 +12,7 @@ class TimetableEditorValidator {
             if (!profile.ruleType.isValid) {
                 addError(
                     code = TimetableValidationErrorCode.InvalidRuleType,
-                    message = "Profile ${profile.profileId} has invalid ruleType ${profile.ruleType.storedValue}",
+                    message = "时刻表 ${profile.profileId} 的规则类型无效: ${profile.ruleType.storedValue}",
                     entityId = profile.profileId,
                     profileId = profile.profileId,
                 )
@@ -30,7 +30,7 @@ class TimetableEditorValidator {
             if (direction !in ValidDirections) {
                 addError(
                     code = TimetableValidationErrorCode.InvalidDirection,
-                    message = "Segment ${segment.segmentId} has invalid direction ${segment.direction}",
+                    message = "区间 ${segment.segmentId} 的方向无效: ${segment.direction}",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -39,7 +39,7 @@ class TimetableEditorValidator {
             if (line == null) {
                 addError(
                     code = TimetableValidationErrorCode.MissingLineId,
-                    message = "Segment ${segment.segmentId} references missing lineId ${segment.lineId}",
+                    message = "区间 ${segment.segmentId} 引用了不存在的线路 ${segment.lineId}",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -48,7 +48,7 @@ class TimetableEditorValidator {
             if (segment.profileId !in profileIds) {
                 addError(
                     code = TimetableValidationErrorCode.MissingProfileId,
-                    message = "Segment ${segment.segmentId} references missing profileId ${segment.profileId}",
+                    message = "区间 ${segment.segmentId} 引用了不存在的时刻表 ${segment.profileId}",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -57,7 +57,7 @@ class TimetableEditorValidator {
             if (line == null && segment.fromStationId !in stationIds) {
                 addError(
                     code = TimetableValidationErrorCode.MissingFromStationId,
-                    message = "Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId}",
+                    message = "区间 ${segment.segmentId} 引用了不存在的起点站 ${segment.fromStationId}",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -67,7 +67,7 @@ class TimetableEditorValidator {
             if (line == null && segment.toStationId !in stationIds) {
                 addError(
                     code = TimetableValidationErrorCode.MissingToStationId,
-                    message = "Segment ${segment.segmentId} references missing toStationId ${segment.toStationId}",
+                    message = "区间 ${segment.segmentId} 引用了不存在的终点站 ${segment.toStationId}",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -77,7 +77,7 @@ class TimetableEditorValidator {
             if (line != null && segment.fromStationId !in line.stationIdsByOrder) {
                 addError(
                     code = TimetableValidationErrorCode.MissingFromStationId,
-                    message = "Segment ${segment.segmentId} references missing fromStationId ${segment.fromStationId} on lineId ${segment.lineId}",
+                    message = "区间 ${segment.segmentId} 的起点站 ${segment.fromStationId} 不在线路 ${segment.lineId} 上",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -87,7 +87,7 @@ class TimetableEditorValidator {
             if (line != null && segment.toStationId !in line.stationIdsByOrder) {
                 addError(
                     code = TimetableValidationErrorCode.MissingToStationId,
-                    message = "Segment ${segment.segmentId} references missing toStationId ${segment.toStationId} on lineId ${segment.lineId}",
+                    message = "区间 ${segment.segmentId} 的终点站 ${segment.toStationId} 不在线路 ${segment.lineId} 上",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -97,7 +97,7 @@ class TimetableEditorValidator {
             if (segment.durationSeconds <= 0) {
                 addError(
                     code = TimetableValidationErrorCode.NonPositiveDuration,
-                    message = "Segment ${segment.segmentId} has non-positive duration",
+                    message = "区间 ${segment.segmentId} 的耗时必须大于 0",
                     entityId = segment.segmentId,
                     lineId = segment.lineId,
                     profileId = segment.profileId,
@@ -141,7 +141,7 @@ class TimetableEditorValidator {
                         "segmentId" -> TimetableValidationErrorCode.DuplicateSegmentId
                         else -> TimetableValidationErrorCode.DuplicateProfileId
                     },
-                    message = "Duplicate $label: $it",
+                    message = "重复的 ${label.duplicateFieldLabel()}：$it",
                     entityId = it,
                     profileId = if (label == "profileId") it else null,
                 )
@@ -173,7 +173,7 @@ class TimetableEditorValidator {
                     pairCounts.filterValues { it > 1 }.forEach { (pair, _) ->
                         addError(
                             code = TimetableValidationErrorCode.DuplicateSegmentPair,
-                            message = "Duplicate $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                            message = "线路 ${line.lineId} 的时刻表 $profileId 存在重复的 ${direction.directionLabel()} 区间: " +
                                 "${pair.first} -> ${pair.second}",
                             lineId = line.lineId,
                             profileId = profileId,
@@ -189,7 +189,7 @@ class TimetableEditorValidator {
                         if (pair !in actualPairs) {
                             addError(
                                 code = TimetableValidationErrorCode.MissingSegmentPair,
-                                message = "Missing $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                                message = "线路 ${line.lineId} 的时刻表 $profileId 缺少 ${direction.directionLabel()} 区间: " +
                                     "${pair.first} -> ${pair.second}",
                                 lineId = line.lineId,
                                 profileId = profileId,
@@ -202,7 +202,7 @@ class TimetableEditorValidator {
                         .forEach { pair ->
                             addError(
                                 code = TimetableValidationErrorCode.UnexpectedSegmentPair,
-                                message = "Unexpected $direction timetable segment for line ${line.lineId} profile $profileId: " +
+                                message = "线路 ${line.lineId} 的时刻表 $profileId 包含多余的 ${direction.directionLabel()} 区间: " +
                                     "${pair.first} -> ${pair.second}",
                                 lineId = line.lineId,
                                 profileId = profileId,
@@ -247,3 +247,17 @@ class TimetableEditorValidator {
         val ValidDirections = setOf("forward", "backward")
     }
 }
+
+private fun String.directionLabel(): String =
+    when (this) {
+        "forward" -> "正向"
+        "backward" -> "反向"
+        else -> this
+    }
+
+private fun String.duplicateFieldLabel(): String =
+    when (this) {
+        "profileId" -> "时刻表编号"
+        "segmentId" -> "区间编号"
+        else -> this
+    }

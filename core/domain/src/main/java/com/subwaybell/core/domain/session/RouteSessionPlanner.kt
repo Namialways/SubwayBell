@@ -33,8 +33,8 @@ class RouteSessionPlanner {
     private val timetablePlanner = TimetablePlanner()
 
     fun build(request: RouteSessionPlanRequest): RouteSessionPlan {
-        require(request.lines.isNotEmpty()) { "At least one line is required" }
-        require(request.timetableProfiles.isNotEmpty()) { "At least one timetable profile is required" }
+        require(request.lines.isNotEmpty()) { "至少需要一条线路" }
+        require(request.timetableProfiles.isNotEmpty()) { "至少需要一个时刻表" }
 
         val calendarProfile = timetablePlanner.selectProfile(
             calendarMode = request.settings.calendarMode,
@@ -54,10 +54,10 @@ class RouteSessionPlanner {
             val orderedStations = linePlan.orderedStations
             val fromIndex = orderedStations.indexOfFirst { it.stationId == leg.fromStationId }
             val toIndex = orderedStations.indexOfFirst { it.stationId == leg.toStationId }
-            require(fromIndex >= 0) { "Unknown fromStationId: ${leg.fromStationId}" }
-            require(toIndex >= 0) { "Unknown toStationId: ${leg.toStationId}" }
+            require(fromIndex >= 0) { "未知起点站: ${leg.fromStationId}" }
+            require(toIndex >= 0) { "未知终点站: ${leg.toStationId}" }
             require(toIndex >= fromIndex) {
-                "Destination must be after start in travel path for ${linePlan.line.lineId}"
+                "线路 ${linePlan.line.lineId} 的终点必须在行进方向的起点之后"
             }
 
             val stationIds = orderedStations.subList(fromIndex, toIndex + 1).map { it.stationId }
@@ -69,7 +69,7 @@ class RouteSessionPlanner {
                         segment.fromStationId == from &&
                         segment.toStationId == to
                 }?.durationSeconds ?: error(
-                    "Missing timetable segment from $from to $to on line ${linePlan.line.lineId}",
+                    "线路 ${linePlan.line.lineId} 缺少 $from 到 $to 的时刻表区间",
                 )
             }
 
@@ -186,7 +186,7 @@ class RouteSessionPlanner {
         }
 
         require(completedPaths.isNotEmpty()) {
-            "No transfer path connects $startStationId through ${requestedTransferStationIds.joinToString()} to $endStationId"
+            "没有可用换乘路径连接 $startStationId 经 ${requestedTransferStationIds.joinToString()} 到 $endStationId"
         }
 
         return completedPaths.minWith(
@@ -251,7 +251,7 @@ class RouteSessionPlanner {
             line.stations.any { it.stationId == fromStationId } &&
                 line.stations.any { it.stationId == toStationId }
         }
-        require(candidates.isNotEmpty()) { "No line connects $fromStationId to $toStationId" }
+        require(candidates.isNotEmpty()) { "没有线路连接 $fromStationId 到 $toStationId" }
 
         val resolvedCandidates = candidates.mapNotNull { line ->
             when (val resolution = directionResolver.resolve(line, fromStationId, toStationId, directionOverrides)) {
@@ -272,7 +272,7 @@ class RouteSessionPlanner {
         val fallbackLine = candidates.minWith(compareBy<Line> { stationDistance(it, fromStationId, toStationId) }.thenBy { it.lineId })
         val resolution = directionResolver.resolve(fallbackLine, fromStationId, toStationId, directionOverrides)
         require(resolution is DirectionResolution.Resolved) {
-            "Direction ambiguous for line ${fallbackLine.lineId} between $fromStationId and $toStationId"
+            "线路 ${fallbackLine.lineId} 在 $fromStationId 到 $toStationId 之间方向不明确"
         }
         return LinePlan(
             line = fallbackLine,
@@ -292,8 +292,8 @@ class RouteSessionPlanner {
         val orderedStations = line.stations.sortedBy { it.order }
         val fromIndex = orderedStations.indexOfFirst { it.stationId == fromStationId }
         val toIndex = orderedStations.indexOfFirst { it.stationId == toStationId }
-        require(fromIndex >= 0) { "Unknown fromStationId: $fromStationId" }
-        require(toIndex >= 0) { "Unknown toStationId: $toStationId" }
+        require(fromIndex >= 0) { "未知起点站: $fromStationId" }
+        require(toIndex >= 0) { "未知终点站: $toStationId" }
         return if (line.isLoop) {
             val forwardSteps = if (toIndex >= fromIndex) {
                 toIndex - fromIndex

@@ -30,7 +30,7 @@ class LineEditorValidatorTest {
             nodes = validNodes(),
         )
 
-        assertTrue(errors.any { it.contains("branchType") })
+        assertTrue(errors.any { it.contains("分支类型") })
     }
 
     @Test
@@ -39,7 +39,7 @@ class LineEditorValidatorTest {
             nodes = listOf(validNode().copy(radiusMeters = 0)),
         )
 
-        assertTrue(validator.validate(draft).any { it.contains("radiusMeters") })
+        assertTrue(validator.validate(draft).any { it.contains("定位半径") })
     }
 
     @Test
@@ -48,7 +48,7 @@ class LineEditorValidatorTest {
             nodes = listOf(validNode().copy(latitude = 39.0, longitude = null)),
         )
 
-        assertTrue(validator.validate(draft).any { it.contains("latitude") && it.contains("longitude") })
+        assertTrue(validator.validate(draft).any { it.contains("纬度") && it.contains("经度") })
     }
 
     @Test
@@ -74,7 +74,7 @@ class LineEditorValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(draft).any { it.contains("1..n") || it.contains("continuous") })
+        assertTrue(validator.validate(draft).any { it.contains("从 1 连续递增") })
     }
 
     @Test
@@ -86,7 +86,7 @@ class LineEditorValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(draft).any { it.contains("Duplicate stationId") })
+        assertTrue(validator.validate(draft).any { it.contains("站点编号重复") })
     }
 
     @Test
@@ -96,7 +96,7 @@ class LineEditorValidatorTest {
             originalBranchType = BranchType.Branch,
         )
 
-        assertTrue(validator.validate(draft).any { it.contains("branchType") && it.contains("read-only") })
+        assertTrue(validator.validate(draft).any { it.contains("分支类型") && it.contains("不可修改") })
     }
 
     @Test

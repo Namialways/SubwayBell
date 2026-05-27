@@ -16,7 +16,7 @@ class SubwayArchiveRepository(
     suspend fun importArchive(archive: SubwayBellArchive) = importMutex.withLock {
         val errors = dataRepository.validateArchive(archive)
         require(errors.isEmpty()) {
-            errors.joinToString(separator = "\n", prefix = "Invalid subway archive:\n")
+            errors.joinToString(separator = "\n", prefix = "地铁数据文件无效:\n")
         }
 
         settingsRepository.markPendingArchiveImport(codec.encode(archive))

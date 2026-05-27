@@ -130,7 +130,7 @@ class TimetableEditorViewModel @Inject constructor(
         mutateDraft {
             val updatedProfiles = profiles + TimetableEditorProfileUiState(
                 profileId = profileId,
-                name = "Profile ${profiles.size + 1}",
+                name = "时刻表 ${profiles.size + 1}",
                 ruleType = TimetableRuleType.Weekday,
                 isDefault = profiles.isEmpty(),
             )
@@ -162,7 +162,7 @@ class TimetableEditorViewModel @Inject constructor(
             copy(
                 profiles = profiles + selected.copy(
                     profileId = profileId,
-                    name = "${selected.name} Copy",
+                    name = "${selected.name} 副本",
                     isDefault = false,
                 ),
                 segments = segments + selectedSegments,
@@ -177,7 +177,7 @@ class TimetableEditorViewModel @Inject constructor(
     fun deleteSelectedProfile() {
         val selectedProfileId = mutableState.value.selectedProfileId ?: return
         if (mutableState.value.profiles.size <= 1) {
-            mutableState.value = mutableState.value.copy(errorMessage = "At least one profile is required")
+            mutableState.value = mutableState.value.copy(errorMessage = "至少需要保留一个时刻表")
             return
         }
         mutateDraft {
@@ -218,7 +218,7 @@ class TimetableEditorViewModel @Inject constructor(
     fun updateSelectedSegmentDurationSeconds(durationText: String) {
         val duration = durationText.toIntOrNull()
         if (duration == null || duration <= 0) {
-            mutableState.value = mutableState.value.copy(errorMessage = "Duration must be positive")
+            mutableState.value = mutableState.value.copy(errorMessage = "耗时必须大于 0")
             return
         }
         updateSelectedSegment {
@@ -363,7 +363,7 @@ class TimetableEditorViewModel @Inject constructor(
         if (mutableState.value.selectedProfileSegments.size > 1) {
             mutableState.value = mutableState.value.copy(
                 continuityWarning = TimetableEditorImpactWarning(
-                    message = "Deleting this segment may break continuity",
+                    message = "删除这个区间可能破坏站点连续性",
                     segmentId = segment.segmentId,
                 ),
                 errorMessage = null,
@@ -547,7 +547,7 @@ class TimetableEditorViewModel @Inject constructor(
             )
             mutableState.value = mutableState.value.copy(
                 continuityWarning = TimetableEditorImpactWarning(
-                    message = "Changing these endpoints may break continuity",
+                    message = "修改这些端点可能破坏站点连续性",
                     segmentId = selectedSegment.segmentId,
                 ),
                 errorMessage = null,

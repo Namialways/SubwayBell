@@ -80,7 +80,7 @@ class SettingsViewModelTest {
         viewModel.importArchiveJson(SubwayBellJsonCodec().encode(archive))
 
         assertEquals(archive, archiveStore.importedArchive)
-        assertEquals("Import complete", viewModel.state.value.dataMessage)
+        assertEquals("导入完成", viewModel.state.value.dataMessage)
     }
 
     private class FakeSettingsStore(initialSettings: ReminderSettings) : SettingsStore {

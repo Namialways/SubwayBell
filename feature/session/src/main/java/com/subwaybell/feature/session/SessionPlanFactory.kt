@@ -34,7 +34,7 @@ class SessionPlanFactory @Inject constructor() {
     ): SessionRouteData {
         val entities = SubwayArchiveMapper.archiveToEntities(archive)
         val routeEntity = entities.routePresets.firstOrNull { it.routeId == routeId }
-            ?: error("Route not found: $routeId")
+            ?: error("未找到路线: $routeId")
         val stationsByLine = entities.stations.groupBy { it.lineId }
         val routeTransfers = entities.routePresetTransfers.filter { it.routeId == routeId }
 

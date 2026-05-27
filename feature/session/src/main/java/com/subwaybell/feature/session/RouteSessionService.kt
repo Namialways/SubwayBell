@@ -94,7 +94,7 @@ class RouteSessionService : Service() {
         }
 
         controller.start(routeId)
-        startForegroundCompat(buildNotification("Preparing route", "Commute reminder is running"))
+        startForegroundCompat(buildNotification("正在准备路线", "通勤提醒正在运行"))
         serviceScope.launch {
             runCatching {
                 planRepository.buildRouteSessionData(routeId)
@@ -107,9 +107,9 @@ class RouteSessionService : Service() {
                     calendarProfileId = plan.calendarProfileId,
                 )
             }.onFailure { error ->
-                val message = error.message ?: "Unable to load route data"
+                val message = error.message ?: "无法加载路线数据"
                 controller.reportFatalDataError(message)
-                startForegroundCompat(buildNotification("Route data error", message))
+                startForegroundCompat(buildNotification("路线数据错误", message))
             }
         }
         return START_STICKY
@@ -160,7 +160,7 @@ class RouteSessionService : Service() {
             .setContentIntent(launchPendingIntent())
             .addAction(
                 android.R.drawable.ic_media_pause,
-                "Stop",
+                "停止",
                 servicePendingIntent(ACTION_STOP, null),
             )
             .build()
@@ -193,10 +193,10 @@ class RouteSessionService : Service() {
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Commute reminder",
+            "通勤提醒",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Shows the active subway reminder session"
+            description = "显示当前地铁提醒会话"
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }

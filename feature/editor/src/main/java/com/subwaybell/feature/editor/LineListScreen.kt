@@ -154,7 +154,7 @@ fun LineListContent(
             text = {
                 Text(
                     text = "将影响 ${confirmation.impact.stationIds.size} 个站点、" +
-                        "${confirmation.impact.routePresetIds.size} 个常用路线和 " +
+                        "${confirmation.impact.routePresetIds.size} 条常用路线和 " +
                         "${confirmation.impact.timetableSegmentIds.size} 条时刻表片段。",
                 )
             },

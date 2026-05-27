@@ -39,7 +39,7 @@ class SubwayDataRepository(
     suspend fun replaceWithArchive(archive: SubwayBellArchive) {
         val errors = validateArchive(archive)
         require(errors.isEmpty()) {
-            errors.joinToString(separator = "\n", prefix = "Invalid subway archive:\n")
+            errors.joinToString(separator = "\n", prefix = "地铁数据文件无效:\n")
         }
 
         val entities = SubwayArchiveMapper.archiveToEntities(archive)
@@ -144,7 +144,7 @@ class SubwayDataRepository(
             draft = effectiveDraft,
             lineId = lineId,
             allStationsById = allStationsById,
-        ) ?: return SaveLineResult.Failure(listOf("Station belongs to another line"))
+        ) ?: return SaveLineResult.Failure(listOf("站点已属于其他线路"))
 
         val preparedStationIds = preparedStations.mapTo(mutableSetOf()) { it.station.stationId }
         val removedStationIds = currentStationIds - preparedStationIds
@@ -211,16 +211,16 @@ class SubwayDataRepository(
         }
 
         if (!wroteLine) {
-            return SaveLineResult.Failure(listOf("Line $lineId not found"))
+            return SaveLineResult.Failure(listOf("未找到线路 $lineId"))
         }
 
         return SaveLineResult.Success(
-            line = getLine(lineId) ?: error("Line was not written"),
+            line = getLine(lineId) ?: error("线路未写入"),
         )
     }
 
     suspend fun deleteLine(lineId: String, confirmDeletion: Boolean = false): SaveLineResult {
-        val line = getLine(lineId) ?: return SaveLineResult.Failure(listOf("Line $lineId not found"))
+        val line = getLine(lineId) ?: return SaveLineResult.Failure(listOf("未找到线路 $lineId"))
         val impact = collectDeletionImpact(
             lineId = lineId,
             stationIds = line.stations.mapTo(mutableSetOf()) { it.stationId },
@@ -248,7 +248,7 @@ class SubwayDataRepository(
         }
 
         if (!deleted) {
-            return SaveLineResult.Failure(listOf("Line $lineId not found"))
+            return SaveLineResult.Failure(listOf("未找到线路 $lineId"))
         }
 
         return SaveLineResult.Success(line = line)
@@ -286,7 +286,7 @@ class SubwayDataRepository(
         dao.replaceRoutePreset(routeEntity, transferEntities)
         return SaveRoutePresetResult.Success(
             routePreset = getRoutePreset(routeId)
-                ?: error("Route preset was not written"),
+                ?: error("路线方案未写入"),
         )
     }
 
@@ -437,14 +437,14 @@ class SubwayDataRepository(
     private fun missingLineError(lineId: String): TimetableValidationError =
         TimetableValidationError(
             code = TimetableValidationErrorCode.MissingLineId,
-            message = "Line $lineId not found",
+            message = "未找到线路 $lineId",
             lineId = lineId,
         )
 
     private fun duplicateForeignSegmentError(segment: TimetableSegmentEntity): TimetableValidationError =
         TimetableValidationError(
             code = TimetableValidationErrorCode.DuplicateSegmentId,
-            message = "Segment ${segment.segmentId} already belongs to lineId ${segment.lineId}",
+            message = "区间 ${segment.segmentId} 已属于线路 ${segment.lineId}",
             entityId = segment.segmentId,
             lineId = segment.lineId,
             profileId = segment.profileId,
@@ -454,8 +454,13 @@ class SubwayDataRepository(
         entityType: String,
         entityId: String? = null,
     ): TimetableValidationError {
+        val entityLabel = when (entityType) {
+            "profile" -> "时刻表"
+            "segment" -> "区间"
+            else -> entityType
+        }
         val message = buildString {
-            append("Timetable $entityType write did not affect the expected row")
+            append(entityLabel).append("写入没有影响预期数据")
             if (entityId != null) append(": ").append(entityId)
         }
         return TimetableValidationError(

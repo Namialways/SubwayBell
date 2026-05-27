@@ -79,7 +79,7 @@ class SettingsViewModel @Inject constructor(
                 mutableState.value = mutableState.value.copy(
                     dataBusy = false,
                     pendingExport = null,
-                    dataMessage = "Export failed: ${error.message ?: "unknown error"}",
+                    dataMessage = "导出失败: ${error.message ?: "未知错误"}",
                 )
             }
         }
@@ -93,12 +93,12 @@ class SettingsViewModel @Inject constructor(
             }.onSuccess {
                 mutableState.value = mutableState.value.copy(
                     dataBusy = false,
-                    dataMessage = "Import complete",
+                    dataMessage = "导入完成",
                 )
             }.onFailure { error ->
                 mutableState.value = mutableState.value.copy(
                     dataBusy = false,
-                    dataMessage = "Import failed: ${error.message ?: "unknown error"}",
+                    dataMessage = "导入失败: ${error.message ?: "未知错误"}",
                 )
             }
         }
@@ -107,7 +107,7 @@ class SettingsViewModel @Inject constructor(
     fun finishArchiveExport(errorMessage: String?) {
         mutableState.value = mutableState.value.copy(
             pendingExport = null,
-            dataMessage = if (errorMessage == null) "Export complete" else "Export failed: $errorMessage",
+            dataMessage = if (errorMessage == null) "导出完成" else "导出失败: $errorMessage",
         )
     }
 
@@ -118,7 +118,7 @@ class SettingsViewModel @Inject constructor(
     fun reportArchiveFileReadFailure(errorMessage: String) {
         mutableState.value = mutableState.value.copy(
             dataBusy = false,
-            dataMessage = "Import failed: $errorMessage",
+            dataMessage = "导入失败: $errorMessage",
         )
     }
 

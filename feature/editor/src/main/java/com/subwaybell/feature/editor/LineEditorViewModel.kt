@@ -166,7 +166,7 @@ class LineEditorViewModel @Inject constructor(
     fun updateSelectedNodeRadius(radius: String) {
         val parsedRadius = radius.toIntOrNull()
         if (parsedRadius == null || parsedRadius <= 0) {
-            mutableState.value = mutableState.value.copy(errorMessage = "Radius must be positive")
+            mutableState.value = mutableState.value.copy(errorMessage = "定位半径必须大于 0")
             return
         }
         updateSelectedNode {
@@ -184,7 +184,7 @@ class LineEditorViewModel @Inject constructor(
         val parsedLatitude = latitude.toDoubleOrNull()
         val parsedLongitude = longitude.toDoubleOrNull()
         if (parsedLatitude == null || parsedLongitude == null) {
-            mutableState.value = mutableState.value.copy(errorMessage = "Coordinates must be a latitude/longitude pair")
+            mutableState.value = mutableState.value.copy(errorMessage = "坐标必须同时包含纬度和经度")
             return
         }
         updateSelectedNode {
@@ -228,7 +228,7 @@ class LineEditorViewModel @Inject constructor(
     fun deleteLine() {
         val currentLineId = mutableState.value.lineId ?: lineId
         if (currentLineId.isNullOrBlank()) {
-            mutableState.value = mutableState.value.copy(errorMessage = "Line not found")
+            mutableState.value = mutableState.value.copy(errorMessage = "未找到线路")
             return
         }
         viewModelScope.launch(dispatcher) {

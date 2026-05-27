@@ -44,16 +44,16 @@ fun RoutePresetListScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Routes", style = MaterialTheme.typography.headlineSmall)
+                Text("常用路线", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(onClick = onBack) {
-                    Text("Back")
+                    Text("返回")
                 }
             }
             Button(
                 onClick = onCreateRoute,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("New route")
+                Text("新建路线")
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(state.routePresets, key = { it.routeId }) { route ->
@@ -71,13 +71,13 @@ fun RoutePresetListScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(route.name, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        text = if (route.routeId == state.selectedRouteId) "Selected" else "Saved",
+                                        text = if (route.routeId == state.selectedRouteId) "当前使用" else "已保存",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 OutlinedButton(onClick = { viewModel.selectRoute(route.routeId) }) {
-                                    Text("Use")
+                                    Text("使用")
                                 }
                             }
                             Text(
@@ -87,10 +87,10 @@ fun RoutePresetListScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { onEditRoute(route.routeId) }) {
-                                    Text("Edit")
+                                    Text("编辑")
                                 }
                                 OutlinedButton(onClick = { viewModel.deleteRoute(route.routeId) }) {
-                                    Text("Delete")
+                                    Text("删除")
                                 }
                             }
                         }

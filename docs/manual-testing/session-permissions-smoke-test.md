@@ -1,39 +1,39 @@
-# Session Permissions Smoke Test
+# 会话权限冒烟测试
 
-Date: 2026-05-27
+日期：2026-05-27
 
-## Goal
+## 目标
 
-Verify that a route session gives clear permission guidance before starting and can enter foreground service mode after permissions are granted.
+验证路线会话在开始前能给出清晰的中文权限指引，并在权限授予后进入前台服务模式。
 
-## Prerequisites
+## 前置条件
 
-- Install the debug APK on a physical Android device.
-- Clear app data before the first pass if you want to test the denied-permission path.
-- Have at least one valid route preset in local data.
+- 在 Android 真机上安装调试 APK。
+- 如果要测试拒绝权限路径，首次测试前清除应用数据。
+- 本地数据中至少有一个有效的常用路线。
 
-## Test Steps
+## 测试步骤
 
-1. Open the app and select a route preset.
-2. Navigate to the active session screen.
-3. With permissions denied, verify the start button is disabled and required permission text is visible.
-4. Tap `Grant required`.
-5. Grant precise location and notification permission when prompted.
-6. Return to the session screen and tap `Refresh permissions` if the screen has not refreshed yet.
-7. Tap `Grant background`.
-8. Grant background location when Android allows it, or manually enable `Allow all the time` from app settings if Android routes you there.
-9. Tap `Open battery settings`.
-10. Approve battery optimization exemption if the system shows the request.
-11. Return to the session screen and verify only non-blocking warnings remain, or `Permissions ready` is shown.
-12. Tap `Start / restart`.
-13. Verify the foreground notification appears and shows route progress text.
-14. Lock the screen for at least one minute and verify the foreground notification remains visible.
-15. Stop the session from the app or notification action.
+1. 打开应用并选择一个常用路线。
+2. 进入当前会话页面。
+3. 在未授予权限时，确认开始按钮不可用，并能看到必需权限说明。
+4. 点击 `授予必要权限`。
+5. 按系统提示授予精确定位和通知权限。
+6. 返回当前会话页面；如果页面还没有刷新，点击 `刷新权限状态`。
+7. 点击 `授予后台定位`。
+8. 在系统允许时授予后台定位；如果系统跳转到应用设置，则手动选择始终允许定位。
+9. 点击 `打开电池设置`。
+10. 如果系统弹出请求，允许忽略电池优化。
+11. 返回当前会话页面，确认只剩非阻塞警告，或页面显示权限已准备就绪。
+12. 点击 `开始` 或 `重新开始`。
+13. 确认前台通知出现，并显示路线进度文案。
+14. 锁屏至少一分钟，确认前台通知仍然可见。
+15. 从应用内或通知操作停止会话。
 
-## Expected Results
+## 预期结果
 
-- Missing precise location or notification permission blocks visible session start.
-- Missing background location or battery exemption is shown as a warning.
-- Permission action buttons launch Android permission or settings flows.
-- The session can start after required permissions are granted.
-- The foreground notification remains visible while the session is active.
+- 缺少精确定位或通知权限时，会阻止前台启动会话。
+- 缺少后台定位或电池优化豁免时，只作为警告显示。
+- 权限操作按钮能打开对应的 Android 权限或设置流程。
+- 必要权限授予后，会话可以启动。
+- 会话运行时前台通知保持可见。

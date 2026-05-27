@@ -114,7 +114,7 @@ class RouteSessionEngine {
             ?: return RouteSessionTransition(
                 state.copy(
                     phase = SessionPhase.Error,
-                    errorMessage = "Missing current segment",
+                    errorMessage = "缺少当前区间",
                 ),
             )
 
@@ -184,7 +184,7 @@ class RouteSessionEngine {
             ?: return RouteSessionTransition(
                 state.copy(
                     phase = SessionPhase.Error,
-                    errorMessage = "Missing current segment",
+                    errorMessage = "缺少当前区间",
                 ),
             )
 

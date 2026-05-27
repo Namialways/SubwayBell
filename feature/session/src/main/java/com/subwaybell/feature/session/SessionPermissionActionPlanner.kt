@@ -19,9 +19,9 @@ class SessionPermissionActionPlanner {
         if (status.blockingIssues.isNotEmpty()) {
             add(
                 SessionPermissionPrompt(
-                    title = "Required permissions",
-                    description = "${status.blockingIssues.requiredLabel()} are required before starting a route.",
-                    actionLabel = "Grant required",
+                    title = "必要权限",
+                    description = "开始路线前需要开启${status.blockingIssues.requiredLabel()}。",
+                    actionLabel = "授权必要权限",
                     action = SessionPermissionAction.RequestRequiredRuntimePermissions,
                     required = true,
                 ),
@@ -30,9 +30,9 @@ class SessionPermissionActionPlanner {
         if (SessionPermissionIssue.BackgroundLocation in status.warnings) {
             add(
                 SessionPermissionPrompt(
-                    title = "Background location",
-                    description = "Allow background location so correction can continue while the screen is off.",
-                    actionLabel = "Grant background",
+                    title = "后台定位",
+                    description = "允许后台定位，锁屏后仍可进行关键站点纠偏。",
+                    actionLabel = "授权后台定位",
                     action = SessionPermissionAction.RequestBackgroundLocation,
                     required = false,
                 ),
@@ -41,9 +41,9 @@ class SessionPermissionActionPlanner {
         if (SessionPermissionIssue.BatteryOptimization in status.warnings) {
             add(
                 SessionPermissionPrompt(
-                    title = "Battery optimization",
-                    description = "Exempt the app from battery optimization to reduce missed reminders.",
-                    actionLabel = "Open battery settings",
+                    title = "电池优化",
+                    description = "将应用加入电池优化豁免，降低提醒被系统中断的概率。",
+                    actionLabel = "打开电池设置",
                     action = SessionPermissionAction.RequestBatteryOptimizationExemption,
                     required = false,
                 ),
@@ -54,19 +54,18 @@ class SessionPermissionActionPlanner {
     private fun Set<SessionPermissionIssue>.requiredLabel(): String =
         map { issue ->
             when (issue) {
-                SessionPermissionIssue.FineLocation -> "precise location"
-                SessionPermissionIssue.Notifications -> "notifications"
-                SessionPermissionIssue.BackgroundLocation -> "background location"
-                SessionPermissionIssue.BatteryOptimization -> "battery optimization"
+                SessionPermissionIssue.FineLocation -> "精确定位"
+                SessionPermissionIssue.Notifications -> "通知权限"
+                SessionPermissionIssue.BackgroundLocation -> "后台定位"
+                SessionPermissionIssue.BatteryOptimization -> "电池优化"
             }
         }.joinHumanReadable()
 
     private fun List<String>.joinHumanReadable(): String =
         when (size) {
             0 -> ""
-            1 -> single().replaceFirstChar { it.uppercase() }
-            2 -> "${this[0].replaceFirstChar { it.uppercase() }} and ${this[1]}"
-            else -> dropLast(1).joinToString(separator = ", ") { it.replaceFirstChar { char -> char.uppercase() } } +
-                ", and ${last()}"
+            1 -> single()
+            2 -> "${this[0]}和${this[1]}"
+            else -> dropLast(1).joinToString(separator = "、") + "和${last()}"
         }
 }

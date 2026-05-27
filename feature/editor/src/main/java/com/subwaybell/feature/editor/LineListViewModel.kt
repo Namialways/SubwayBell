@@ -54,7 +54,7 @@ class LineListViewModel @Inject constructor(
                 val current = mutableState.value
                 mutableState.value = current.copy(
                     isLoading = false,
-                    errorMessage = throwable.message ?: "Failed to load lines",
+                    errorMessage = throwable.message ?: "加载线路失败",
                 )
             }
     }

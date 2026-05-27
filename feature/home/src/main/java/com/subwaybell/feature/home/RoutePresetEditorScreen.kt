@@ -42,40 +42,40 @@ fun RoutePresetEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(if (state.routeId == null) "New route" else "Edit route")
+                Text(if (state.routeId == null) "新建路线" else "编辑路线")
                 OutlinedButton(onClick = onBack) {
-                    Text("Back")
+                    Text("返回")
                 }
             }
             OutlinedTextField(
                 value = state.name,
                 onValueChange = viewModel::setName,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Route name") },
+                label = { Text("路线名称") },
             )
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = viewModel::updateSearchQuery,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Search station") },
+                label = { Text("搜索站点") },
             )
             StationField(
-                label = "Start",
+                label = "起点",
                 stationId = state.startStationId,
                 onClear = { viewModel.setStartStation(null) },
             )
             StationField(
-                label = "Destination",
+                label = "终点",
                 stationId = state.endStationId,
                 onClear = { viewModel.setEndStation(null) },
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Transfer stations")
+                Text("换乘站")
                 state.transferStationIds.forEach { stationId ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stationId)
                         OutlinedButton(onClick = { viewModel.removeTransferStation(stationId) }) {
-                            Text("Remove")
+                            Text("移除")
                         }
                     }
                 }
@@ -92,13 +92,13 @@ fun RoutePresetEditorScreen(
                             Text(station.name)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { viewModel.setStartStation(station.stationId) }) {
-                                    Text("Start")
+                                    Text("设为起点")
                                 }
                                 OutlinedButton(onClick = { viewModel.addTransferStation(station.stationId) }) {
-                                    Text("Transfer")
+                                    Text("设为换乘")
                                 }
                                 OutlinedButton(onClick = { viewModel.setEndStation(station.stationId) }) {
-                                    Text("End")
+                                    Text("设为终点")
                                 }
                             }
                         }
@@ -109,7 +109,7 @@ fun RoutePresetEditorScreen(
                 onClick = viewModel::save,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Save")
+                Text("保存")
             }
             if (state.routeId != null) {
                 OutlinedButton(
@@ -119,7 +119,7 @@ fun RoutePresetEditorScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Delete")
+                    Text("删除")
                 }
             }
             state.errorMessage?.let { message ->
@@ -136,10 +136,10 @@ private fun StationField(
     onClear: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$label: ${stationId ?: "not set"}")
+        Text("$label: ${stationId ?: "未设置"}")
         if (stationId != null) {
             OutlinedButton(onClick = onClear) {
-                Text("Clear")
+                Text("清除")
             }
         }
     }

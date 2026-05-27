@@ -85,6 +85,7 @@ GUI 不是另一套专用格式，JSON 也不是一份“导入时再翻译一�
 - 当前新导出使用 `schemaVersion = 2`
 - 导入兼容 `schemaVersion = 1` 的旧 archive；如果旧 archive 缺少 `directionOverrides`，按空列表处理
 - `ignoreUnknownKeys` 保持关闭，导入要严格
+- JSON 字段名和枚举值继续使用稳定英文；导入校验错误、界面标签、按钮、通知等用户可见文案必须显示中文字段语义，不直接暴露 `stationId`、`profileId` 等内部字段名。
 
 ## 4. 结构关系
 

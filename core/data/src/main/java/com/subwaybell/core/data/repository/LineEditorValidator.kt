@@ -15,14 +15,14 @@ class LineEditorValidator {
     fun validate(draft: LineDraft): List<String> = buildList {
         addAll(
             validateLine(
-            lineId = draft.lineId.orEmpty(),
-            layoutMode = draft.layoutMode.toArchiveValue(),
-            branchType = draft.branchType.toArchiveValue(),
-            nodes = draft.nodes,
+                lineId = draft.lineId.orEmpty(),
+                layoutMode = draft.layoutMode.toArchiveValue(),
+                branchType = draft.branchType.toArchiveValue(),
+                nodes = draft.nodes,
             ),
         )
         if (draft.originalBranchType != null && draft.originalBranchType != draft.branchType) {
-            add("Line ${draft.lineId.orEmpty()} branchType is read-only")
+            add("线路 ${draft.lineId.orEmpty()} 的分支类型不可修改")
         }
     }
 
@@ -32,24 +32,24 @@ class LineEditorValidator {
         branchType: String,
         nodes: List<LineEditorNodeInput>,
     ): List<String> = buildList {
-        val label = if (lineId.isBlank()) "Line" else "Line $lineId"
+        val label = if (lineId.isBlank()) "线路" else "线路 $lineId"
 
         if (layoutMode.lowercase() !in ValidLayoutModes) {
-            add("$label has invalid layoutMode $layoutMode")
+            add("$label 的布局模式无效: $layoutMode")
         }
         if (branchType.lowercase() !in ValidBranchTypes) {
-            add("$label has invalid branchType $branchType")
+            add("$label 的分支类型无效: $branchType")
         }
 
         val orders = nodes.map { it.order }
         if (orders.any { it <= 0 }) {
-            add("$label contains non-positive station order")
+            add("$label 包含非正数站点顺序")
         }
         if (orders.distinct().size != orders.size) {
-            add("$label contains duplicate station order")
+            add("$label 包含重复站点顺序")
         }
         if (orders.sorted() != (1..nodes.size).toList()) {
-            add("$label station order must be continuous 1..n")
+            add("$label 的站点顺序必须从 1 连续递增")
         }
 
         nodes
@@ -57,14 +57,14 @@ class LineEditorValidator {
             .eachCount()
             .filterValues { it > 1 }
             .keys
-            .forEach { add("Duplicate stationId: $it") }
+            .forEach { add("站点编号重复：$it") }
 
         nodes.forEach { node ->
             if (node.radiusMeters <= 0) {
-                add("Station ${node.stationId} has non-positive radiusMeters")
+                add("站点 ${node.stationId} 的定位半径必须大于 0")
             }
             if ((node.latitude == null) != (node.longitude == null)) {
-                add("Station ${node.stationId} latitude and longitude must both be present or both be blank")
+                add("站点 ${node.stationId} 的纬度和经度必须同时填写或同时留空")
             }
         }
     }

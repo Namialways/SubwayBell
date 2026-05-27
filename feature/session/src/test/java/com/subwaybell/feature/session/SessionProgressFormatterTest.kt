@@ -21,17 +21,17 @@ class SessionProgressFormatterTest {
 
         val summary = SessionProgressFormatter().format(state)
 
-        assertEquals("Running - line-1", summary.title)
-        assertEquals("Current: a; next alert: b; target: transfer-in; delay +45s", summary.text)
+        assertEquals("运行中 - line-1", summary.title)
+        assertEquals("当前站: a；下次提醒: b；目标站: transfer-in；晚点 +45 秒", summary.text)
         assertEquals("b", summary.nextAlertStationId)
-        assertEquals("delay +45s", summary.delayLabel)
+        assertEquals("晚点 +45 秒", summary.delayLabel)
         assertEquals(
             listOf(
-                "Segment 1/2: line-1 Forward",
-                "Current station: a",
-                "Next alert station: b",
-                "Target transfer: transfer-in",
-                "Timing: delay +45s",
+                "第 1/2 段: line-1 正向",
+                "当前站: a",
+                "下次提醒站: b",
+                "换乘目标: transfer-in",
+                "时间状态: 晚点 +45 秒",
             ),
             summary.detailLines,
         )
@@ -46,7 +46,7 @@ class SessionProgressFormatterTest {
         val summary = SessionProgressFormatter().format(state)
 
         assertEquals("a", summary.nextAlertStationId)
-        assertEquals("Next alert: a; target: transfer-in; on time", summary.text)
+        assertEquals("下次提醒: a；目标站: transfer-in；准点", summary.text)
     }
 
     @Test
@@ -58,24 +58,24 @@ class SessionProgressFormatterTest {
 
         val summary = SessionProgressFormatter().format(state)
 
-        assertEquals("Preparing route data", summary.title)
-        assertEquals("Route: morning-route; on time", summary.text)
+        assertEquals("正在准备路线数据", summary.title)
+        assertEquals("路线: morning-route；准点", summary.text)
         assertEquals(null, summary.nextAlertStationId)
-        assertEquals(listOf("Route: morning-route", "Timing: on time"), summary.detailLines)
+        assertEquals(listOf("路线: morning-route", "时间状态: 准点"), summary.detailLines)
     }
 
     @Test
     fun includesErrorMessageWhenSessionHasError() {
         val state = RouteSessionState.idle().copy(
             phase = SessionPhase.Error,
-            errorMessage = "Unable to load route data",
+            errorMessage = "无法加载路线数据",
         )
 
         val summary = SessionProgressFormatter().format(state)
 
-        assertEquals("Error", summary.title)
-        assertEquals("Unable to load route data; on time", summary.text)
-        assertEquals(listOf("Unable to load route data", "Timing: on time"), summary.detailLines)
+        assertEquals("错误", summary.title)
+        assertEquals("无法加载路线数据；准点", summary.text)
+        assertEquals(listOf("无法加载路线数据", "时间状态: 准点"), summary.detailLines)
     }
 
     private fun runningState() = RouteSessionState.running(

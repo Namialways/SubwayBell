@@ -48,10 +48,10 @@ class SessionViewModel @Inject constructor(
         mutableState.value = mutableState.value.copy(permissions = permissions)
         when {
             routeId == null -> {
-                mutableState.value = mutableState.value.copy(message = "Route id missing")
+                mutableState.value = mutableState.value.copy(message = "缺少路线 ID")
             }
             !permissions.canStartWhileVisible -> {
-                mutableState.value = mutableState.value.copy(message = "Missing required permission")
+                mutableState.value = mutableState.value.copy(message = "缺少必要权限")
             }
             else -> {
                 mutableState.value = mutableState.value.copy(message = null)

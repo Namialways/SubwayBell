@@ -39,11 +39,11 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = "Commute Reminder",
+                text = "通勤提醒",
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                text = state.selectedRoute?.name ?: "No route selected",
+                text = state.selectedRoute?.name ?: "未选择路线",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -71,7 +71,7 @@ fun HomeScreen(
                 enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Start")
+                Text("开始")
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -81,19 +81,19 @@ fun HomeScreen(
                     onClick = onOpenRoutes,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Routes")
+                    Text("常用路线")
                 }
                 OutlinedButton(
                     onClick = onOpenLines,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Lines")
+                    Text("线路")
                 }
                 OutlinedButton(
                     onClick = onOpenSettings,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Settings")
+                    Text("设置")
                 }
             }
             state.message?.let { message ->

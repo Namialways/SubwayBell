@@ -31,17 +31,17 @@ class SessionProgressFormatter @Inject constructor() {
         delayLabel: String,
     ): SessionProgressSummary {
         val leading = state.errorMessage
-            ?: state.routeId?.let { "Route: $it" }
-            ?: "No route selected"
+            ?: state.routeId?.let { "路线: $it" }
+            ?: "未选择路线"
         val detailLines = listOfNotNull(
             state.errorMessage,
-            state.routeId?.let { "Route: $it" },
-            "Timing: $delayLabel",
+            state.routeId?.let { "路线: $it" },
+            "时间状态: $delayLabel",
         ).distinct()
 
         return SessionProgressSummary(
             title = phaseLabel(state.phase),
-            text = "$leading; $delayLabel",
+            text = textParts(leading, delayLabel),
             detailLines = detailLines,
             nextAlertStationId = null,
             delayLabel = delayLabel,
@@ -56,20 +56,20 @@ class SessionProgressFormatter @Inject constructor() {
         val nextAlertStationId = nextAlertStationId(segment, state.settings.advanceStationCount)
         val targetTypeLabel = targetLabel(segment.targetType)
         val text = textParts(
-            state.currentStationId?.let { "Current: $it" },
-            nextAlertStationId?.let { "next alert: $it" },
-            "target: ${segment.targetStationId}",
+            state.currentStationId?.let { "当前站: $it" },
+            nextAlertStationId?.let { "下次提醒: $it" },
+            "目标站: ${segment.targetStationId}",
             delayLabel,
         )
         val detailLines = buildList {
             add(
-                "Segment ${state.currentSegmentIndex + 1}/${state.segments.size}: " +
+                "第 ${state.currentSegmentIndex + 1}/${state.segments.size} 段: " +
                     "${segment.lineId} ${directionLabel(segment.direction)}",
             )
-            state.currentStationId?.let { add("Current station: $it") }
-            add("Next alert station: ${nextAlertStationId ?: "--"}")
-            add("Target $targetTypeLabel: ${segment.targetStationId}")
-            add("Timing: $delayLabel")
+            state.currentStationId?.let { add("当前站: $it") }
+            add("下次提醒站: ${nextAlertStationId ?: "--"}")
+            add("$targetTypeLabel: ${segment.targetStationId}")
+            add("时间状态: $delayLabel")
         }
 
         return SessionProgressSummary(
@@ -90,40 +90,40 @@ class SessionProgressFormatter @Inject constructor() {
 
     private fun textParts(vararg parts: String?): String {
         val text = parts.filterNotNull().joinToString(separator = "; ")
-        return text.replaceFirstChar { it.uppercase() }
+        return text.replace("; ", "；")
     }
 
     private fun delayLabel(delayOffsetSeconds: Int): String =
         when {
-            delayOffsetSeconds > 0 -> "delay +${delayOffsetSeconds}s"
-            delayOffsetSeconds < 0 -> "early ${-delayOffsetSeconds}s"
-            else -> "on time"
+            delayOffsetSeconds > 0 -> "晚点 +${delayOffsetSeconds} 秒"
+            delayOffsetSeconds < 0 -> "提前 ${-delayOffsetSeconds} 秒"
+            else -> "准点"
         }
 
     private fun phaseLabel(phase: SessionPhase): String =
         when (phase) {
-            SessionPhase.Idle -> "Idle"
-            SessionPhase.Preparing -> "Preparing route data"
-            SessionPhase.Running -> "Running"
-            SessionPhase.ApproachingTransfer -> "Approaching transfer"
-            SessionPhase.TransferWindow -> "Transfer correction window"
-            SessionPhase.TransferConfirmed -> "Transfer confirmed"
-            SessionPhase.ApproachingDestination -> "Approaching destination"
-            SessionPhase.Alerting -> "Alerting"
-            SessionPhase.Completed -> "Completed"
-            SessionPhase.Paused -> "Paused"
-            SessionPhase.Error -> "Error"
+            SessionPhase.Idle -> "未开始"
+            SessionPhase.Preparing -> "正在准备路线数据"
+            SessionPhase.Running -> "运行中"
+            SessionPhase.ApproachingTransfer -> "接近换乘站"
+            SessionPhase.TransferWindow -> "换乘纠偏窗口"
+            SessionPhase.TransferConfirmed -> "已确认换乘"
+            SessionPhase.ApproachingDestination -> "接近终点站"
+            SessionPhase.Alerting -> "正在提醒"
+            SessionPhase.Completed -> "已完成"
+            SessionPhase.Paused -> "已暂停"
+            SessionPhase.Error -> "错误"
         }
 
     private fun directionLabel(direction: TravelDirection): String =
         when (direction) {
-            TravelDirection.Forward -> "Forward"
-            TravelDirection.Backward -> "Backward"
+            TravelDirection.Forward -> "正向"
+            TravelDirection.Backward -> "反向"
         }
 
     private fun targetLabel(target: SegmentTarget): String =
         when (target) {
-            SegmentTarget.Transfer -> "transfer"
-            SegmentTarget.Destination -> "destination"
+            SegmentTarget.Transfer -> "换乘目标"
+            SegmentTarget.Destination -> "终点目标"
         }
 }

@@ -14,7 +14,7 @@ class TimetablePlanner {
         date: LocalDate,
         profiles: List<TimetableProfile>,
     ): TimetableProfile {
-        require(profiles.isNotEmpty()) { "At least one timetable profile is required" }
+        require(profiles.isNotEmpty()) { "至少需要一个时刻表" }
 
         val desiredRule = when (calendarMode) {
             CalendarMode.Workday -> TimetableRuleType.Weekday
@@ -49,9 +49,9 @@ class TimetablePlanner {
         val fromIndex = path.indexOf(fromStationId)
         val toIndex = path.indexOf(toStationId)
 
-        require(fromIndex >= 0) { "Unknown fromStationId: $fromStationId" }
-        require(toIndex >= 0) { "Unknown toStationId: $toStationId" }
-        require(toIndex >= fromIndex) { "Destination must be after start in travel path" }
+        require(fromIndex >= 0) { "未知起点站: $fromStationId" }
+        require(toIndex >= 0) { "未知终点站: $toStationId" }
+        require(toIndex >= fromIndex) { "终点必须在行进方向的起点之后" }
 
         val segmentLookup = segments
             .filter { it.lineId == lineId && it.profileId == profileId && it.direction == direction }
@@ -61,7 +61,7 @@ class TimetablePlanner {
             .zipWithNext()
             .sumOf { (from, to) ->
                 segmentLookup[from to to]?.durationSeconds
-                    ?: error("Missing timetable segment from $from to $to")
+                    ?: error("缺少 $from 到 $to 的时刻表区间")
             }
     }
 }

@@ -52,9 +52,9 @@ fun SessionScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Current session", style = MaterialTheme.typography.headlineSmall)
+                Text("当前会话", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(onClick = onBack) {
-                    Text("Back")
+                    Text("返回")
                 }
             }
             SessionStatus(state.session, state.routeId)
@@ -86,7 +86,7 @@ private fun SessionStatus(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = routeId ?: "No route selected",
+            text = routeId ?: "未选择路线",
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
@@ -128,9 +128,9 @@ private fun PermissionStatus(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val issueText = buildList {
-            addAll(permissions.blockingIssues.map { "Required: ${issueLabel(it)}" })
-            addAll(permissions.warnings.map { "Warning: ${issueLabel(it)}" })
-        }.ifEmpty { listOf("Permissions ready") }.joinToString(separator = "\n")
+            addAll(permissions.blockingIssues.map { "必须: ${issueLabel(it)}" })
+            addAll(permissions.warnings.map { "建议: ${issueLabel(it)}" })
+        }.ifEmpty { listOf("权限已就绪") }.joinToString(separator = "\n")
         Text(
             text = issueText,
             style = MaterialTheme.typography.bodyMedium,
@@ -154,7 +154,7 @@ private fun PermissionStatus(
             )
         }
         OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-            Text("Refresh permissions")
+            Text("刷新权限状态")
         }
     }
 }
@@ -265,7 +265,7 @@ private fun SessionControls(
             enabled = state.canRestart,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Start / restart")
+            Text("开始 / 重新开始")
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -276,21 +276,21 @@ private fun SessionControls(
                 enabled = state.canPause,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Pause")
+                Text("暂停")
             }
             OutlinedButton(
                 onClick = onResume,
                 enabled = state.canResume,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Resume")
+                Text("继续")
             }
             OutlinedButton(
                 onClick = onStop,
                 enabled = state.canStop,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Stop")
+                Text("停止")
             }
         }
     }
@@ -298,8 +298,8 @@ private fun SessionControls(
 
 private fun issueLabel(issue: SessionPermissionIssue): String =
     when (issue) {
-        SessionPermissionIssue.FineLocation -> "precise location"
-        SessionPermissionIssue.Notifications -> "notifications"
-        SessionPermissionIssue.BackgroundLocation -> "background location"
-        SessionPermissionIssue.BatteryOptimization -> "battery optimization exemption"
+        SessionPermissionIssue.FineLocation -> "精确定位"
+        SessionPermissionIssue.Notifications -> "通知权限"
+        SessionPermissionIssue.BackgroundLocation -> "后台定位"
+        SessionPermissionIssue.BatteryOptimization -> "电池优化豁免"
     }

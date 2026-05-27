@@ -11,16 +11,16 @@ class RoutePresetConnectionValidator {
     ): List<String> = buildList {
         val name = draft.name.trim()
         if (name.isBlank()) {
-            add("Route name is required")
+            add("路线名称不能为空")
         }
 
         val start = draft.startStationId
         val end = draft.endStationId
         if (start.isNullOrBlank()) {
-            add("Start station is required")
+            add("起点站不能为空")
         }
         if (end.isNullOrBlank()) {
-            add("Destination station is required")
+            add("终点站不能为空")
         }
         if (start.isNullOrBlank() || end.isNullOrBlank()) {
             return@buildList
@@ -30,7 +30,7 @@ class RoutePresetConnectionValidator {
         val waypoints = listOf(start) + draft.transferStationIds + end
         waypoints.forEach { stationId ->
             if (!graph.contains(stationId)) {
-                add("Station $stationId does not exist")
+                add("站点 $stationId 不存在")
             }
         }
         if (isNotEmpty()) {
@@ -39,7 +39,7 @@ class RoutePresetConnectionValidator {
 
         waypoints.zipWithNext().forEach { (from, to) ->
             if (!graph.canReach(from, to)) {
-                add("Route cannot connect $from to $to")
+                add("路线无法连接 $from 到 $to")
             }
         }
     }

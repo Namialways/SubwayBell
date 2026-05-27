@@ -31,8 +31,8 @@ class DirectionResolver {
         val fromIndex = orderedStations.indexOfFirst { it.stationId == fromStationId }
         val toIndex = orderedStations.indexOfFirst { it.stationId == toStationId }
 
-        require(fromIndex >= 0) { "Unknown fromStationId: $fromStationId" }
-        require(toIndex >= 0) { "Unknown toStationId: $toStationId" }
+        require(fromIndex >= 0) { "未知起点站: $fromStationId" }
+        require(toIndex >= 0) { "未知终点站: $toStationId" }
 
         return DirectionResolution.Resolved(
             if (line.isLoop) {

@@ -43,7 +43,7 @@ class HomeViewModel @Inject constructor(
                 repository.updateLastUsedRouteId(routeId)
                 mutableState.value = mutableState.value.copy(selectedRouteId = routeId, message = null)
             } else {
-                mutableState.value = mutableState.value.copy(message = "Route not found")
+                mutableState.value = mutableState.value.copy(message = "未找到路线")
             }
         }
     }
@@ -52,7 +52,7 @@ class HomeViewModel @Inject constructor(
         val selectedRouteId = mutableState.value.selectedRouteId
         val selectedRoute = mutableState.value.routePresets.firstOrNull { it.routeId == selectedRouteId }
         return if (selectedRoute == null) {
-            mutableState.value = mutableState.value.copy(message = "Select a route first")
+            mutableState.value = mutableState.value.copy(message = "请先选择路线")
             HomeStartResult.NoRouteSelected
         } else {
             HomeStartResult.Ready(selectedRoute.routeId)

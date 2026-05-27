@@ -108,7 +108,7 @@ fun TimetableEditorContent(
 
             if (state.isLoading) {
                 Box(modifier = shellModifier, contentAlignment = Alignment.Center) {
-                    Text("Loading")
+                    Text("加载中")
                 }
             } else if (wide) {
                 Row(
@@ -161,8 +161,8 @@ fun TimetableEditorContent(
         AlertDialog(
             modifier = Modifier.testTag("timetable-editor-dirty-dialog"),
             onDismissRequest = { showDirtyDialog = false },
-            title = { Text("Discard changes?") },
-            text = { Text("Unsaved changes will be lost.") },
+            title = { Text("放弃修改？") },
+            text = { Text("未保存的修改将会丢失。") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -170,12 +170,12 @@ fun TimetableEditorContent(
                         callbacks.onBack()
                     },
                 ) {
-                    Text("Discard")
+                    Text("放弃")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDirtyDialog = false }) {
-                    Text("Keep editing")
+                    Text("继续编辑")
                 }
             },
         )
@@ -185,16 +185,16 @@ fun TimetableEditorContent(
         AlertDialog(
             modifier = Modifier.testTag("timetable-editor-line-switch-dialog"),
             onDismissRequest = callbacks.onDismissLineSwitch,
-            title = { Text("Switch line?") },
-            text = { Text("You have unsaved changes on the current line.") },
+            title = { Text("切换线路？") },
+            text = { Text("当前线路有未保存的修改。") },
             confirmButton = {
                 TextButton(onClick = callbacks.onConfirmLineSwitch) {
-                    Text("Switch")
+                    Text("切换")
                 }
             },
             dismissButton = {
                 TextButton(onClick = callbacks.onDismissLineSwitch) {
-                    Text("Cancel")
+                    Text("取消")
                 }
             },
         )
@@ -204,16 +204,16 @@ fun TimetableEditorContent(
         AlertDialog(
             modifier = Modifier.testTag("timetable-editor-profile-switch-dialog"),
             onDismissRequest = callbacks.onDismissProfileSwitch,
-            title = { Text("Switch profile?") },
-            text = { Text("You have unsaved changes on the current profile.") },
+            title = { Text("切换时刻表？") },
+            text = { Text("当前时刻表有未保存的修改。") },
             confirmButton = {
                 TextButton(onClick = callbacks.onConfirmProfileSwitch) {
-                    Text("Switch")
+                    Text("切换")
                 }
             },
             dismissButton = {
                 TextButton(onClick = callbacks.onDismissProfileSwitch) {
-                    Text("Cancel")
+                    Text("取消")
                 }
             },
         )
@@ -223,16 +223,16 @@ fun TimetableEditorContent(
         AlertDialog(
             modifier = Modifier.testTag("timetable-editor-continuity-dialog"),
             onDismissRequest = callbacks.onDismissContinuityWarning,
-            title = { Text("Continuity warning") },
+            title = { Text("连续性提醒") },
             text = { Text(warning.message) },
             confirmButton = {
                 TextButton(onClick = callbacks.onConfirmContinuityWarning) {
-                    Text("Continue")
+                    Text("继续")
                 }
             },
             dismissButton = {
                 TextButton(onClick = callbacks.onDismissContinuityWarning) {
-                    Text("Cancel")
+                    Text("取消")
                 }
             },
         )
@@ -291,14 +291,14 @@ private fun HeaderRow(
                 onClick = onBack,
                 modifier = Modifier.testTag("timetable-editor-back"),
             ) {
-                Text("Back")
+                Text("返回")
             }
             Box(modifier = Modifier.weight(1f)) {
                 OutlinedButton(
                     onClick = { lineMenuOpen = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(state.selectedLine?.name ?: "Select line", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.selectedLine?.name ?: "选择线路", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 DropdownMenu(
                     expanded = lineMenuOpen,
@@ -320,7 +320,7 @@ private fun HeaderRow(
                 modifier = Modifier.testTag("timetable-editor-save"),
                 enabled = state.selectedLineId != null && !state.isSaving,
             ) {
-                Text(if (state.isSaving) "Saving" else "Save")
+                Text(if (state.isSaving) "保存中" else "保存")
             }
         }
     }
@@ -333,7 +333,7 @@ private fun ProfileSection(
 ) {
     var profileMenuOpen by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Profiles", style = MaterialTheme.typography.titleMedium)
+        Text("时刻表", style = MaterialTheme.typography.titleMedium)
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { profileMenuOpen = true },
@@ -343,7 +343,7 @@ private fun ProfileSection(
                 enabled = state.profiles.isNotEmpty(),
             ) {
                 Text(
-                    text = state.selectedProfile?.name ?: "Select profile",
+                    text = state.selectedProfile?.name ?: "选择时刻表",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -357,7 +357,7 @@ private fun ProfileSection(
                         modifier = Modifier.testTag("timetable-editor-profile-option-${profile.profileId}"),
                         text = {
                             Text(
-                                text = profile.name + if (profile.isDefault) " (Default)" else "",
+                                text = profile.name + if (profile.isDefault) "（默认）" else "",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -371,9 +371,9 @@ private fun ProfileSection(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = callbacks.onAddProfile) { Text("Add") }
-            OutlinedButton(onClick = callbacks.onCopySelectedProfile) { Text("Copy") }
-            OutlinedButton(onClick = callbacks.onDeleteSelectedProfile) { Text("Delete") }
+            Button(onClick = callbacks.onAddProfile) { Text("新增") }
+            OutlinedButton(onClick = callbacks.onCopySelectedProfile) { Text("复制") }
+            OutlinedButton(onClick = callbacks.onDeleteSelectedProfile) { Text("删除") }
         }
         state.profiles.forEach { profile ->
             val isSelected = profile.profileId == state.selectedProfileId
@@ -392,7 +392,7 @@ private fun ProfileSection(
                             onValueChange = callbacks.onUpdateSelectedProfileName,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text("Name") },
+                            label = { Text("名称") },
                         )
                     } else {
                         Text(profile.name)
@@ -408,7 +408,7 @@ private fun ProfileSection(
                                 onCheckedChange = callbacks.onToggleSelectedProfileDefault,
                             )
                         } else {
-                            Text(if (profile.isDefault) "Default" else "")
+                            Text(if (profile.isDefault) "默认" else "")
                         }
                     }
                     if (isSelected) {
@@ -416,22 +416,22 @@ private fun ProfileSection(
                             FilterChip(
                                 selected = profile.ruleType == TimetableRuleType.Weekday,
                                 onClick = { callbacks.onUpdateSelectedProfileRuleType(TimetableRuleType.Weekday) },
-                                label = { Text("Weekday") },
+                                label = { Text("工作日") },
                             )
                             FilterChip(
                                 selected = profile.ruleType == TimetableRuleType.Weekend,
                                 onClick = { callbacks.onUpdateSelectedProfileRuleType(TimetableRuleType.Weekend) },
-                                label = { Text("Weekend") },
+                                label = { Text("周末") },
                             )
                             FilterChip(
                                 selected = profile.ruleType == TimetableRuleType.Holiday,
                                 onClick = { callbacks.onUpdateSelectedProfileRuleType(TimetableRuleType.Holiday) },
-                                label = { Text("Holiday") },
+                                label = { Text("节假日") },
                             )
                             FilterChip(
                                 selected = profile.ruleType == TimetableRuleType.Special,
                                 onClick = { callbacks.onUpdateSelectedProfileRuleType(TimetableRuleType.Special) },
-                                label = { Text("Special") },
+                                label = { Text("特殊日") },
                             )
                         }
                     }
@@ -447,12 +447,12 @@ private fun SegmentSection(
     callbacks: TimetableEditorCallbacks,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Segments", style = MaterialTheme.typography.titleMedium)
+        Text("区间耗时", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = callbacks.onAddSegment) { Text("Add") }
-            OutlinedButton(onClick = callbacks.onInsertSegmentBefore) { Text("Insert before") }
-            OutlinedButton(onClick = callbacks.onInsertSegmentAfter) { Text("Insert after") }
-            OutlinedButton(onClick = callbacks.onDeleteSelectedSegment) { Text("Delete") }
+            Button(onClick = callbacks.onAddSegment) { Text("新增") }
+            OutlinedButton(onClick = callbacks.onInsertSegmentBefore) { Text("前插") }
+            OutlinedButton(onClick = callbacks.onInsertSegmentAfter) { Text("后插") }
+            OutlinedButton(onClick = callbacks.onDeleteSelectedSegment) { Text("删除") }
         }
         state.selectedProfileSegments.forEach { segment ->
             Card(
@@ -464,7 +464,7 @@ private fun SegmentSection(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text("${segment.fromStationId} -> ${segment.toStationId}")
-                    Text("${segment.durationSeconds}s")
+                    Text("${segment.durationSeconds} 秒")
                 }
             }
         }
@@ -477,13 +477,13 @@ private fun SearchSection(
     callbacks: TimetableEditorCallbacks,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Station search", style = MaterialTheme.typography.titleMedium)
+        Text("站点搜索", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = state.stationSearchQuery,
             onValueChange = callbacks.onUpdateStationSearchQuery,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Search") },
+            label = { Text("搜索") },
         )
         state.stationSearchResults.take(6).forEach { station ->
             SearchResultRow(
@@ -511,9 +511,9 @@ private fun SearchResultRow(
             Text(station.name)
             Text(station.stationGroupId, style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onJump(station.stationId) }) { Text("Jump") }
-                OutlinedButton(onClick = { onUseAsFrom(station.stationId) }) { Text("From") }
-                OutlinedButton(onClick = { onUseAsTo(station.stationId) }) { Text("To") }
+                OutlinedButton(onClick = { onJump(station.stationId) }) { Text("跳转") }
+                OutlinedButton(onClick = { onUseAsFrom(station.stationId) }) { Text("设为起点") }
+                OutlinedButton(onClick = { onUseAsTo(station.stationId) }) { Text("设为终点") }
             }
         }
     }
@@ -531,9 +531,9 @@ private fun DetailSection(
             .widthIn(max = 520.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Detail", style = MaterialTheme.typography.titleMedium)
+        Text("区间详情", style = MaterialTheme.typography.titleMedium)
         if (selected == null) {
-            Text("Select a segment to edit.")
+            Text("选择一个区间后进行编辑。")
             return
         }
         OutlinedTextField(
@@ -541,21 +541,21 @@ private fun DetailSection(
             onValueChange = callbacks.onUpdateSelectedSegmentFromStationId,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("From") },
+            label = { Text("起点") },
         )
         OutlinedTextField(
             value = selected.toStationId,
             onValueChange = callbacks.onUpdateSelectedSegmentToStationId,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("To") },
+            label = { Text("终点") },
         )
         OutlinedTextField(
             value = selected.durationSeconds.toString(),
             onValueChange = callbacks.onUpdateSelectedSegmentDurationSeconds,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Duration") },
+            label = { Text("耗时(秒)") },
         )
     }
 }

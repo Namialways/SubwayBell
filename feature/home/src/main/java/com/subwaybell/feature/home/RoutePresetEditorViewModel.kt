@@ -31,7 +31,7 @@ class RoutePresetEditorViewModel @Inject constructor(
             if (routeId == null) return@launch
             val preset = repository.getRoutePreset(routeId)
             if (preset == null) {
-                mutableState.value = mutableState.value.copy(errorMessage = "Route not found")
+                mutableState.value = mutableState.value.copy(errorMessage = "未找到路线")
                 return@launch
             }
             mutableState.value = mutableState.value.copy(
@@ -113,7 +113,7 @@ class RoutePresetEditorViewModel @Inject constructor(
                 }
                 is SaveRoutePresetResult.Failure -> {
                     mutableState.value = mutableState.value.copy(
-                        errorMessage = result.errors.firstOrNull() ?: "Unable to save route",
+                        errorMessage = result.errors.firstOrNull() ?: "无法保存路线",
                     )
                 }
             }

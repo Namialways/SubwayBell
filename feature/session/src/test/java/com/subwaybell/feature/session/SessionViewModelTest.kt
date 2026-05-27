@@ -59,7 +59,7 @@ class SessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<String>(), starter.startedRouteIds)
-        assertEquals("Missing required permission", viewModel.state.value.message)
+        assertEquals("缺少必要权限", viewModel.state.value.message)
     }
 
     private class FakeSessionServiceStarter : SessionServiceStarter {

@@ -70,7 +70,7 @@ fun SettingsScreen(
                 readJsonFromUri(context, uri)
             }.onSuccess(viewModel::importArchiveJson)
                 .onFailure { error ->
-                    viewModel.reportArchiveFileReadFailure(error.message ?: "unknown error")
+                    viewModel.reportArchiveFileReadFailure(error.message ?: "未知错误")
                 }
         }
     }
@@ -92,33 +92,33 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Settings", style = MaterialTheme.typography.headlineSmall)
+                Text("设置", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(onClick = onBack) {
-                    Text("Back")
+                    Text("返回")
                 }
             }
-            SettingRow(title = "Advance reminder") {
+            SettingRow(title = "提前提醒") {
                 OutlinedButton(
                     onClick = { viewModel.setAdvanceStationCount(settings.advanceStationCount - 1) },
                 ) {
                     Text("-")
                 }
-                Text("${settings.advanceStationCount} station")
+                Text("${settings.advanceStationCount} 站")
                 OutlinedButton(
                     onClick = { viewModel.setAdvanceStationCount(settings.advanceStationCount + 1) },
                 ) {
                     Text("+")
                 }
             }
-            SettingRow(title = "Transfer alert") {
-                AlertModeChip("Vibrate", AlertMode.Vibrate, settings.transferAlertMode, viewModel::setTransferAlertMode)
-                AlertModeChip("Sound", AlertMode.Sound, settings.transferAlertMode, viewModel::setTransferAlertMode)
+            SettingRow(title = "换乘提醒") {
+                AlertModeChip("震动", AlertMode.Vibrate, settings.transferAlertMode, viewModel::setTransferAlertMode)
+                AlertModeChip("铃声", AlertMode.Sound, settings.transferAlertMode, viewModel::setTransferAlertMode)
             }
-            SettingRow(title = "Destination alert") {
-                AlertModeChip("Vibrate", AlertMode.Vibrate, settings.destinationAlertMode, viewModel::setDestinationAlertMode)
-                AlertModeChip("Sound", AlertMode.Sound, settings.destinationAlertMode, viewModel::setDestinationAlertMode)
+            SettingRow(title = "终点提醒") {
+                AlertModeChip("震动", AlertMode.Vibrate, settings.destinationAlertMode, viewModel::setDestinationAlertMode)
+                AlertModeChip("铃声", AlertMode.Sound, settings.destinationAlertMode, viewModel::setDestinationAlertMode)
             }
-            SettingRow(title = "Schedule") {
+            SettingRow(title = "时刻表类型") {
                 listOf(CalendarMode.Auto, CalendarMode.Workday, CalendarMode.Weekend, CalendarMode.Holiday).forEach { mode ->
                     FilterChip(
                         selected = settings.calendarMode == mode,
@@ -127,30 +127,30 @@ fun SettingsScreen(
                     )
                 }
             }
-            SettingRow(title = "Transfer location correction") {
+            SettingRow(title = "换乘定位纠偏") {
                 Switch(
                     checked = settings.enableTransferLocationCorrection,
                     onCheckedChange = viewModel::setTransferLocationCorrection,
                 )
             }
-            SettingRow(title = "Destination location correction") {
+            SettingRow(title = "终点定位纠偏") {
                 Switch(
                     checked = settings.enableDestinationLocationCorrection,
                     onCheckedChange = viewModel::setDestinationLocationCorrection,
                 )
             }
-            SettingRow(title = "Data") {
+            SettingRow(title = "数据") {
                 OutlinedButton(
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) },
                     enabled = !state.dataBusy,
                 ) {
-                    Text("Import JSON")
+                    Text("导入 JSON")
                 }
                 OutlinedButton(
                     onClick = viewModel::prepareArchiveExport,
                     enabled = !state.dataBusy,
                 ) {
-                    Text("Export JSON")
+                    Text("导出 JSON")
                 }
             }
             state.dataMessage?.let { message ->
@@ -199,18 +199,18 @@ private fun AlertModeChip(
 
 private fun CalendarMode.label(): String =
     when (this) {
-        CalendarMode.Auto -> "Auto"
-        CalendarMode.Workday -> "Workday"
-        CalendarMode.Weekend -> "Weekend"
-        CalendarMode.Holiday -> "Holiday"
-        CalendarMode.Special -> "Special"
+        CalendarMode.Auto -> "自动"
+        CalendarMode.Workday -> "工作日"
+        CalendarMode.Weekend -> "周末"
+        CalendarMode.Holiday -> "节假日"
+        CalendarMode.Special -> "特殊日"
     }
 
 private suspend fun writeJsonToUri(context: Context, uri: android.net.Uri, json: String) {
     withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
             writer.write(json)
-        } ?: error("Cannot open export file")
+        } ?: error("无法打开导出文件")
     }
 }
 
@@ -218,5 +218,5 @@ private suspend fun readJsonFromUri(context: Context, uri: android.net.Uri): Str
     withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
             reader.readText()
-        } ?: error("Cannot open imported file")
+        } ?: error("无法打开导入文件")
     }

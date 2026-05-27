@@ -73,7 +73,7 @@ class SubwayBellJsonValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(archive).any { it.contains("latitude") && it.contains("longitude") })
+        assertTrue(validator.validate(archive).any { it.contains("纬度") && it.contains("经度") })
     }
 
     @Test
@@ -89,7 +89,7 @@ class SubwayBellJsonValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(archive).any { it.contains("Duplicate stationId") })
+        assertTrue(validator.validate(archive).any { it.contains("站点编号重复") })
     }
 
     @Test
@@ -105,7 +105,7 @@ class SubwayBellJsonValidatorTest {
             ),
         )
 
-        assertTrue(validator.validate(archive).any { it.contains("1..n") || it.contains("continuous") })
+        assertTrue(validator.validate(archive).any { it.contains("从 1 连续递增") })
     }
 
     @Test
@@ -167,8 +167,14 @@ class SubwayBellJsonValidatorTest {
 
         val errors = validator.validate(archive)
 
-        assertTrue(errors.any { it.contains("backward") && it.contains("line-1-c -> line-1-b") })
-        assertTrue(errors.any { it.contains("Unexpected backward") && it.contains("line-1-c -> line-1-a") })
+        assertTrue(errors.any { it.contains("反向") && it.contains("line-1-c -> line-1-b") })
+        assertTrue(
+            errors.any {
+                it.contains("包含多余") &&
+                    it.contains("反向") &&
+                    it.contains("line-1-c -> line-1-a")
+            },
+        )
     }
 
     @Test
@@ -178,7 +184,7 @@ class SubwayBellJsonValidatorTest {
             lines = listOf(source.lines.first().copy(isLoop = true)),
         )
 
-        assertTrue(validator.validate(archive).any { it.contains("forward") && it.contains("line-1-c -> line-1-a") })
+        assertTrue(validator.validate(archive).any { it.contains("正向") && it.contains("line-1-c -> line-1-a") })
     }
 
     @Test
@@ -207,7 +213,7 @@ class SubwayBellJsonValidatorTest {
             directionOverrides = listOf(source.directionOverrides.first().copy(selectedDirection = "sideways")),
         )
 
-        assertTrue(validator.validate(archive).any { it.contains("invalid selectedDirection") })
+        assertTrue(validator.validate(archive).any { it.contains("方向无效") })
     }
 
     @Test
@@ -221,8 +227,8 @@ class SubwayBellJsonValidatorTest {
 
         val errors = validator.validate(archive)
 
-        assertTrue(errors.any { it.contains("missing lineId") })
-        assertTrue(errors.any { it.contains("missing toStationId") })
+        assertTrue(errors.any { it.contains("不存在的线路") })
+        assertTrue(errors.any { it.contains("不存在的终点站") })
     }
 
     @Test
@@ -260,8 +266,8 @@ class SubwayBellJsonValidatorTest {
 
         val errors = validator.validate(archive)
 
-        assertTrue(errors.any { it.contains("Duplicate overrideId") })
-        assertTrue(errors.any { it.contains("Duplicate directionOverride") })
+        assertTrue(errors.any { it.contains("重复的 方向覆盖编号") })
+        assertTrue(errors.any { it.contains("重复的 方向覆盖组合") })
     }
 
     @Test

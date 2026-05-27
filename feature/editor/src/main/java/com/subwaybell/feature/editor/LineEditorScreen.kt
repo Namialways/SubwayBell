@@ -44,6 +44,7 @@ import com.subwaybell.core.domain.model.Station
 
 data class LineEditorCallbacks(
     val onBack: () -> Unit = {},
+    val onOpenTimetableEditor: (String?) -> Unit = {},
     val onSave: () -> Unit = {},
     val onDeleteLine: () -> Unit = {},
     val onConfirmPendingAction: () -> Unit = {},
@@ -67,6 +68,7 @@ data class LineEditorCallbacks(
 @Composable
 fun LineEditorScreen(
     onBack: () -> Unit,
+    onOpenTimetableEditor: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: LineEditorViewModel = hiltViewModel(),
 ) {
@@ -75,6 +77,7 @@ fun LineEditorScreen(
         state = state,
         callbacks = LineEditorCallbacks(
             onBack = onBack,
+            onOpenTimetableEditor = onOpenTimetableEditor,
             onSave = viewModel::save,
             onDeleteLine = viewModel::deleteLine,
             onConfirmPendingAction = viewModel::confirmPendingAction,
@@ -134,6 +137,7 @@ fun LineEditorContent(
                                     callbacks.onBack()
                                 }
                             },
+                            onOpenTimetableEditor = callbacks.onOpenTimetableEditor,
                             onSave = callbacks.onSave,
                             onDeleteLine = callbacks.onDeleteLine,
                         )
@@ -217,6 +221,7 @@ fun LineEditorContent(
 private fun EditorHeader(
     state: LineEditorUiState,
     onBack: () -> Unit,
+    onOpenTimetableEditor: (String?) -> Unit,
     onSave: () -> Unit,
     onDeleteLine: () -> Unit,
 ) {
@@ -246,6 +251,12 @@ private fun EditorHeader(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            OutlinedButton(
+                onClick = { onOpenTimetableEditor(state.lineId) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("时刻表")
+            }
             Button(
                 onClick = onSave,
                 modifier = Modifier.weight(1f),

@@ -10,6 +10,7 @@ import com.subwaybell.feature.home.RoutePresetEditorScreen
 import com.subwaybell.feature.home.RoutePresetListScreen
 import com.subwaybell.feature.editor.LineEditorScreen
 import com.subwaybell.feature.editor.LineListScreen
+import com.subwaybell.feature.editor.TimetableEditorScreen
 import com.subwaybell.feature.home.HomeScreen
 import com.subwaybell.feature.session.SessionScreen
 import com.subwaybell.feature.settings.SettingsScreen
@@ -57,13 +58,31 @@ fun SubwayBellNavHost() {
             )
         }
         composable(SubwayBellRoute.LineNew) {
-            LineEditorScreen(onBack = { navController.popBackStack() })
+            LineEditorScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTimetableEditor = { lineId -> navController.navigate(SubwayBellRoute.timetableEditor(lineId)) },
+            )
         }
         composable(
             route = SubwayBellRoute.LineEditor,
             arguments = listOf(navArgument(SubwayBellRoute.LineIdArg) { type = NavType.StringType }),
         ) {
-            LineEditorScreen(onBack = { navController.popBackStack() })
+            LineEditorScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTimetableEditor = { lineId -> navController.navigate(SubwayBellRoute.timetableEditor(lineId)) },
+            )
+        }
+        composable(
+            route = SubwayBellRoute.TimetableEditor,
+            arguments = listOf(
+                navArgument(SubwayBellRoute.TimetableLineIdArg) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = ""
+                },
+            ),
+        ) {
+            TimetableEditorScreen(onBack = { navController.popBackStack() })
         }
         composable(SubwayBellRoute.Settings) {
             SettingsScreen(onBack = { navController.popBackStack() })
@@ -82,8 +101,16 @@ object SubwayBellRoute {
     const val LineIdArg = "lineId"
     const val LineNew = "editor/line/new"
     const val LineEditor = "editor/line/{$LineIdArg}"
+    const val TimetableLineIdArg = "lineId"
+    const val TimetableEditor = "editor/timetable?lineId={$TimetableLineIdArg}"
     const val Settings = "settings"
 
     fun routeEditor(routeId: String): String = "routes/$routeId/edit"
     fun lineEditor(lineId: String): String = "editor/line/$lineId"
+    fun timetableEditor(lineId: String? = null): String =
+        if (lineId.isNullOrBlank()) {
+            "editor/timetable"
+        } else {
+            "editor/timetable?lineId=$lineId"
+        }
 }

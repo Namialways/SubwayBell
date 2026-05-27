@@ -12,4 +12,9 @@ abstract class EditorModule {
     abstract fun bindLineEditorRepository(
         repository: DefaultLineEditorRepository,
     ): LineEditorRepository
+
+    @Binds
+    abstract fun bindTimetableEditorRepository(
+        repository: DefaultTimetableEditorRepository,
+    ): TimetableEditorRepository
 }

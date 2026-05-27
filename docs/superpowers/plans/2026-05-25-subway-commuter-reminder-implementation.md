@@ -609,7 +609,8 @@ Current implementation note, 2026-05-27:
 - `SessionViewModel` and `SessionScreen` now expose the active phase, route data loading state, permission state, restart/pause/resume/stop controls, and service start from the selected `routeId`.
 - Added transfer/destination-window location collection: `RouteSessionService` observes controller state, `SessionLocationCorrectionCoordinator` starts `LocationClient.locationUpdates()` only during correction windows, and `SessionLocationCorrectionMapper` converts raw GPS samples into transfer confirmation or destination completion signals.
 - Added station-progress detection from location samples inside correction windows; matching a current-segment station updates `delayOffsetSeconds` from actual arrival time.
-- Still pending for this task: notification text based on next alert, runtime permission request UI, and manual device smoke testing.
+- Added `SessionProgressFormatter` so the foreground notification and session screen show the same active phase, current segment, next alert station, target station, and delay/early offset.
+- Still pending for this task: runtime permission request UI and manual device smoke testing.
 
 - [ ] **Step 6: Run build**
 

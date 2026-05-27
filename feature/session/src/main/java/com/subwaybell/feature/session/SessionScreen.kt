@@ -14,14 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.subwaybell.core.domain.model.TravelDirection
-import com.subwaybell.core.domain.session.RouteSegment
 import com.subwaybell.core.domain.session.RouteSessionState
-import com.subwaybell.core.domain.session.SegmentTarget
-import com.subwaybell.core.domain.session.SessionPhase
 
 @Composable
 fun SessionScreen(
@@ -70,61 +67,35 @@ private fun SessionStatus(
     session: RouteSessionState,
     routeId: String?,
 ) {
+    val formatter = remember { SessionProgressFormatter() }
+    val summary = formatter.format(session)
+    val errorMessage = session.errorMessage
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = routeId ?: "No route selected",
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            text = phaseLabel(session.phase),
+            text = summary.title,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        session.errorMessage?.let { error ->
+        if (errorMessage == null) {
             Text(
-                text = error,
+                text = summary.text,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Text(
+                text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        val currentSegment = session.segments.getOrNull(session.currentSegmentIndex)
-        if (currentSegment == null) {
+        summary.detailLines.filterNot { it == errorMessage }.forEach { detail ->
             Text(
-                text = "Route data not loaded yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            SegmentStatus(
-                segment = currentSegment,
-                index = session.currentSegmentIndex,
-                total = session.segments.size,
-                currentStationId = session.currentStationId,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SegmentStatus(
-    segment: RouteSegment,
-    index: Int,
-    total: Int,
-    currentStationId: String?,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = "Segment ${index + 1} of $total - ${segment.lineId} - ${directionLabel(segment.direction)}",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = "${targetLabel(segment.targetType)}: ${segment.targetStationId}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        currentStationId?.let {
-            Text(
-                text = "Current station: $it",
+                text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -209,33 +180,6 @@ private fun SessionControls(
         }
     }
 }
-
-private fun phaseLabel(phase: SessionPhase): String =
-    when (phase) {
-        SessionPhase.Idle -> "Idle"
-        SessionPhase.Preparing -> "Preparing route data"
-        SessionPhase.Running -> "Running"
-        SessionPhase.ApproachingTransfer -> "Approaching transfer"
-        SessionPhase.TransferWindow -> "Transfer correction window"
-        SessionPhase.TransferConfirmed -> "Transfer confirmed"
-        SessionPhase.ApproachingDestination -> "Approaching destination"
-        SessionPhase.Alerting -> "Alerting"
-        SessionPhase.Completed -> "Completed"
-        SessionPhase.Paused -> "Paused"
-        SessionPhase.Error -> "Error"
-    }
-
-private fun directionLabel(direction: TravelDirection): String =
-    when (direction) {
-        TravelDirection.Forward -> "Forward"
-        TravelDirection.Backward -> "Backward"
-    }
-
-private fun targetLabel(target: SegmentTarget): String =
-    when (target) {
-        SegmentTarget.Transfer -> "Transfer"
-        SegmentTarget.Destination -> "Destination"
-    }
 
 private fun issueLabel(issue: SessionPermissionIssue): String =
     when (issue) {

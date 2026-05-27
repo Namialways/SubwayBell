@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.subwaybell.core.domain.session.SessionPhase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -27,14 +28,25 @@ class RouteSessionService : Service() {
     @Inject lateinit var permissionManager: SessionPermissionManager
     @Inject lateinit var planRepository: DefaultSessionPlanRepository
     @Inject lateinit var locationCoordinator: SessionLocationCorrectionCoordinator
+    @Inject lateinit var progressFormatter: SessionProgressFormatter
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var stationLocations: Map<String, SessionStationLocation> = emptyMap()
+    @Volatile private var foregroundStarted: Boolean = false
     private var locationCoordinatorJob: Job? = null
+    private var notificationJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
+        notificationJob = serviceScope.launch {
+            controller.state.collect { state ->
+                if (foregroundStarted && state.phase != SessionPhase.Idle) {
+                    val summary = progressFormatter.format(state)
+                    updateNotification(summary.title, summary.text)
+                }
+            }
+        }
         locationCoordinatorJob = locationCoordinator.start(
             scope = serviceScope,
             states = controller.state,
@@ -65,6 +77,8 @@ class RouteSessionService : Service() {
     override fun onDestroy() {
         locationCoordinatorJob?.cancel()
         locationCoordinatorJob = null
+        notificationJob?.cancel()
+        notificationJob = null
         serviceScope.cancel()
         controller.stop()
         super.onDestroy()
@@ -117,9 +131,11 @@ class RouteSessionService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        foregroundStarted = true
     }
 
     private fun stopForegroundCompat() {
+        foregroundStarted = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -128,11 +144,17 @@ class RouteSessionService : Service() {
         }
     }
 
+    private fun updateNotification(title: String, text: String) {
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION_ID, buildNotification(title, text))
+    }
+
     private fun buildNotification(title: String, text: String): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_map)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(launchPendingIntent())

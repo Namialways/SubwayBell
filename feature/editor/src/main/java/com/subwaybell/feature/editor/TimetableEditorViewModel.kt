@@ -222,7 +222,11 @@ class TimetableEditorViewModel @Inject constructor(
             return
         }
         updateSelectedSegment {
-            copy(durationSeconds = duration)
+            copy(
+                durationSeconds = duration,
+                sourceType = UserCalibrationSourceType,
+                isUserCalibrated = true,
+            )
         }
     }
 
@@ -269,6 +273,8 @@ class TimetableEditorViewModel @Inject constructor(
                 toStationId = "",
                 direction = "forward",
                 durationSeconds = 120,
+                sourceType = UserCalibrationSourceType,
+                isUserCalibrated = true,
             )
         mutateDraft {
             copy(
@@ -288,7 +294,11 @@ class TimetableEditorViewModel @Inject constructor(
         val selectedSegment = mutableState.value.selectedSegment ?: return addSegment()
         val insertIndex = mutableState.value.segments.indexOfFirst { it.segmentId == selectedSegment.segmentId }
         if (insertIndex < 0) return addSegment()
-        val inserted = selectedSegment.copy(segmentId = generateSegmentId())
+        val inserted = selectedSegment.copy(
+            segmentId = generateSegmentId(),
+            sourceType = UserCalibrationSourceType,
+            isUserCalibrated = true,
+        )
         mutateDraft {
             val updatedSegments = segments.toMutableList().also { list ->
                 list.add(insertIndex, inserted)
@@ -306,7 +316,11 @@ class TimetableEditorViewModel @Inject constructor(
         val selectedSegment = mutableState.value.selectedSegment ?: return addSegment()
         val insertIndex = mutableState.value.segments.indexOfFirst { it.segmentId == selectedSegment.segmentId }
         if (insertIndex < 0) return addSegment()
-        val inserted = selectedSegment.copy(segmentId = generateSegmentId())
+        val inserted = selectedSegment.copy(
+            segmentId = generateSegmentId(),
+            sourceType = UserCalibrationSourceType,
+            isUserCalibrated = true,
+        )
         mutateDraft {
             val updatedSegments = segments.toMutableList().also { list ->
                 list.add((insertIndex + 1).coerceAtMost(list.size), inserted)
@@ -325,7 +339,11 @@ class TimetableEditorViewModel @Inject constructor(
         if (selectedIndex <= 0) return addSegment()
         val previous = mutableState.value.segments[selectedIndex - 1]
         if (previous.profileId != mutableState.value.selectedProfileId) return addSegment()
-        val inserted = previous.copy(segmentId = generateSegmentId())
+        val inserted = previous.copy(
+            segmentId = generateSegmentId(),
+            sourceType = UserCalibrationSourceType,
+            isUserCalibrated = true,
+        )
         mutateDraft {
             val updatedSegments = segments.toMutableList().also { list ->
                 list.add(selectedIndex, inserted)
@@ -344,7 +362,11 @@ class TimetableEditorViewModel @Inject constructor(
         if (selectedIndex < 0 || selectedIndex >= mutableState.value.segments.lastIndex) return addSegment()
         val next = mutableState.value.segments[selectedIndex + 1]
         if (next.profileId != mutableState.value.selectedProfileId) return addSegment()
-        val inserted = next.copy(segmentId = generateSegmentId())
+        val inserted = next.copy(
+            segmentId = generateSegmentId(),
+            sourceType = UserCalibrationSourceType,
+            isUserCalibrated = true,
+        )
         mutateDraft {
             val updatedSegments = segments.toMutableList().also { list ->
                 list.add((selectedIndex + 1).coerceAtMost(list.size), inserted)
@@ -406,6 +428,8 @@ class TimetableEditorViewModel @Inject constructor(
                             segment.copy(
                                 fromStationId = pending.fromStationId,
                                 toStationId = pending.toStationId,
+                                sourceType = UserCalibrationSourceType,
+                                isUserCalibrated = true,
                             )
                         } else {
                             segment
@@ -558,6 +582,8 @@ class TimetableEditorViewModel @Inject constructor(
             copy(
                 fromStationId = fromStationId,
                 toStationId = toStationId,
+                sourceType = UserCalibrationSourceType,
+                isUserCalibrated = true,
             )
         }
     }
@@ -587,4 +613,8 @@ class TimetableEditorViewModel @Inject constructor(
     private fun generateProfileId(): String = "profile-${UUID.randomUUID()}"
 
     private fun generateSegmentId(): String = "segment-${UUID.randomUUID()}"
+
+    private companion object {
+        const val UserCalibrationSourceType = "userCalibration"
+    }
 }

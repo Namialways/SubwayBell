@@ -26,6 +26,8 @@ data class TimetableEditorSegmentUiState(
     val toStationId: String,
     val direction: String,
     val durationSeconds: Int,
+    val sourceType: String = "unknown",
+    val isUserCalibrated: Boolean = false,
 )
 
 data class TimetableEditorPendingLineSwitch(
@@ -133,6 +135,8 @@ fun TimetableSegmentDraft.toUiState(): TimetableEditorSegmentUiState =
         toStationId = toStationId,
         direction = direction,
         durationSeconds = durationSeconds,
+        sourceType = sourceType,
+        isUserCalibrated = isUserCalibrated,
     )
 
 fun TimetableEditorProfileUiState.toDraft(): TimetableProfileDraft =
@@ -152,6 +156,8 @@ fun TimetableEditorSegmentUiState.toDraft(): TimetableSegmentDraft =
         toStationId = toStationId.trim(),
         direction = direction.lowercase(),
         durationSeconds = durationSeconds,
+        sourceType = sourceType,
+        isUserCalibrated = isUserCalibrated,
     )
 
 fun TimetableEditorUiState.toDraft(): TimetableEditorDraft =

@@ -95,6 +95,12 @@ class SubwayBellJsonValidator {
             archive.lines.map { it.toTimetableEditorLineDraft() },
         ).forEach { add(it.message) }
 
+        archive.timetableSegments.forEach { segment ->
+            if (segment.sourceType !in VALID_SEGMENT_SOURCE_TYPES) {
+                add("区间 ${segment.segmentId} 的耗时来源无效: ${segment.sourceType}")
+            }
+        }
+
         archive.directionOverrides.forEach { override ->
             if (override.selectedDirection.lowercase() !in VALID_DIRECTIONS) {
                 add("方向覆盖 ${override.overrideId} 的方向无效: ${override.selectedDirection}")
@@ -212,6 +218,7 @@ class SubwayBellJsonValidator {
         val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
         val VALID_DIRECTIONS = setOf("forward", "backward")
         val VALID_SERVICE_KINDS = setOf("full", "short_turn", "temporary", "unknown")
+        val VALID_SEGMENT_SOURCE_TYPES = setOf("timeDelta", "distanceEstimate", "manualFallback", "userCalibration", "unknown")
         val TRAIN_TIME_PATTERN = Regex("^(?:[01]?\\d|2[0-3]):[0-5]\\d$|^次日(?:[01]?\\d|2[0-3]):[0-5]\\d$")
     }
 }
@@ -249,6 +256,8 @@ private fun SubwayBellArchive.toTimetableEditorDraft(): TimetableEditorDraft =
                 toStationId = it.toStationId,
                 direction = it.direction,
                 durationSeconds = it.durationSeconds,
+                sourceType = it.sourceType,
+                isUserCalibrated = it.isUserCalibrated,
             )
         },
     )

@@ -8,6 +8,8 @@ data class TimetableSegment(
     val toStationId: String,
     val direction: TravelDirection,
     val durationSeconds: Int,
+    val sourceType: String = "unknown",
+    val isUserCalibrated: Boolean = false,
 )
 
 enum class TravelDirection {

@@ -128,6 +128,8 @@ fun timetableSegmentDraft(
     toStationId: String = "station-b",
     direction: String = "forward",
     durationSeconds: Int = 120,
+    sourceType: String = "unknown",
+    isUserCalibrated: Boolean = false,
 ) = TimetableSegmentDraft(
     segmentId = segmentId,
     lineId = lineId,
@@ -136,6 +138,8 @@ fun timetableSegmentDraft(
     toStationId = toStationId,
     direction = direction,
     durationSeconds = durationSeconds,
+    sourceType = sourceType,
+    isUserCalibrated = isUserCalibrated,
 )
 
 fun timetableProfiles(vararg profileIds: String): List<TimetableProfile> =

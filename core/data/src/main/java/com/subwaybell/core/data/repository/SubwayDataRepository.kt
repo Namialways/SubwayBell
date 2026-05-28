@@ -341,6 +341,8 @@ class SubwayDataRepository(
                         toStationId = segment.toStationId,
                         direction = segment.direction,
                         durationSeconds = segment.durationSeconds,
+                        sourceType = segment.sourceType,
+                        isUserCalibrated = segment.isUserCalibrated,
                     )
                     if (updateCount != 1) {
                         throw TimetableWriteRollback(
@@ -552,6 +554,8 @@ class SubwayDataRepository(
             toStationId = toStationId,
             direction = direction,
             durationSeconds = durationSeconds,
+            sourceType = sourceType,
+            isUserCalibrated = isUserCalibrated,
         )
 
     private fun TimetableProfileDraft.toEntity(): TimetableProfileEntity =
@@ -571,6 +575,8 @@ class SubwayDataRepository(
             toStationId = toStationId,
             direction = direction.lowercase(),
             durationSeconds = durationSeconds,
+            sourceType = sourceType,
+            isUserCalibrated = isUserCalibrated,
         )
 
     private data class PreparedStation(

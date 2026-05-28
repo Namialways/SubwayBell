@@ -153,7 +153,9 @@ abstract class SubwayBellDao {
             fromStationId = :fromStationId,
             toStationId = :toStationId,
             direction = :direction,
-            durationSeconds = :durationSeconds
+            durationSeconds = :durationSeconds,
+            sourceType = :sourceType,
+            isUserCalibrated = :isUserCalibrated
         WHERE segmentId = :segmentId
             AND lineId = :lineId
         """,
@@ -166,6 +168,8 @@ abstract class SubwayBellDao {
         toStationId: String,
         direction: String,
         durationSeconds: Int,
+        sourceType: String,
+        isUserCalibrated: Boolean,
     ): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

@@ -17,6 +17,8 @@ class DefaultArchiveAssetTest {
         assertEquals(errors.joinToString(separator = "\n"), emptyList<String>(), errors)
         assertTrue(archive.lines.isNotEmpty())
         assertTrue(archive.timetableSegments.all { it.durationSeconds > 0 })
+        assertTrue(archive.timetableSegments.all { it.sourceType.isNotBlank() })
+        assertTrue(archive.timetableSegments.none { it.sourceType == "unknown" })
         assertTrue(archive.dataSources.isNotEmpty())
         assertTrue(archive.serviceWindows.isNotEmpty())
     }

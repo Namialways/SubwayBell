@@ -27,6 +27,7 @@ export function validateArchive(archive) {
       errors.push(`区间引用不存在的站点: ${segment.segmentId}`);
     }
     if (segment.durationSeconds <= 0) errors.push(`区间耗时必须大于 0: ${segment.segmentId}`);
+    if (!validSegmentSourceTypes.has(segment.sourceType)) errors.push(`区间耗时来源无效: ${segment.segmentId}`);
   }
 
   for (const window of archive.serviceWindows) {
@@ -54,6 +55,8 @@ export function validateArchive(archive) {
 
   return errors;
 }
+
+const validSegmentSourceTypes = new Set(["timeDelta", "distanceEstimate", "manualFallback", "userCalibration", "unknown"]);
 
 function duplicateErrors(errors, label, values) {
   const counts = new Map();

@@ -465,6 +465,7 @@ private fun SegmentSection(
                 ) {
                     Text("${segment.fromStationId} -> ${segment.toStationId}")
                     Text("${segment.durationSeconds} 秒")
+                    Text("来源：${segment.sourceType.toSegmentSourceLabel()}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -557,5 +558,15 @@ private fun DetailSection(
             singleLine = true,
             label = { Text("耗时(秒)") },
         )
+        Text("来源：${selected.sourceType.toSegmentSourceLabel()}", style = MaterialTheme.typography.bodySmall)
     }
 }
+
+private fun String.toSegmentSourceLabel(): String =
+    when (this) {
+        "timeDelta" -> "官方推导"
+        "distanceEstimate" -> "站间距估算"
+        "manualFallback" -> "兜底估算"
+        "userCalibration" -> "用户校准"
+        else -> "未知来源"
+    }

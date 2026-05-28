@@ -1,14 +1,14 @@
 # 北京地铁默认数据生成报告
 
-生成时间: 2026-05-28T02:34:56.678Z
+生成时间: 2026-05-28T03:47:30.678Z
 
 ## 数据来源
 - 北京地铁: https://www.bjsubway.com/station/smcsj/ (sha256:2c1a84f9d4ea9b283ce1886e4bd8209a1b43299d38a24925e61ed3c84ddfab32)
 - 北京地铁: https://www.bjsubway.com/station/zjgls/ (sha256:ff435a8c244de10cbec6d71410c2a321a01cfd9e162098f620db694382e97600)
-- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-4 (sha256:289fd4d33a054089d33f3d6b5fc8e6b60cbace219eaa641ba5f39c34702ecf8c)
-- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-14 (sha256:444045578bc1f41f604ecc8a2530a53aef3b92e35abb4d6bda92dad1d046553d)
-- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-16 (sha256:50e6d67e59b216998d29a0225cd813c275ef70361fa5555c39e26c3e646f1954)
-- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-17 (sha256:3a51a9146ba3ed2212f430a3b3286a8cb8ea4b59c42bd3f96a3b6b0a8c2f295d)
+- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-4 (sha256:f3ec255732a952cba48dfeabe5a91bc3cbfd09d2fd0d7ead1e75efc1a3cba3d3)
+- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-14 (sha256:d497932cc99317cc1c6f72202fdfbaad207d8a569c00dbfa78ddee51799ef204)
+- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-16 (sha256:a1d21437e85f6be2fd703e2fc606323a8c149bdcef4661896f9622aaedc04ae9)
+- 北京京港地铁: https://www.mtr.bj.cn/service/line/timetable/line-17 (sha256:3b028b93f351f82ddb536138270922937ada4934c280e61035532fd547776081)
 - 北京市轨道交通运营管理有限公司: https://www.bjmoa.cn/stationList_346.html?sline=24 (sha256:bd1f23c0e7e4540030ee8ebc7634fde0d8ccbb8af4a14d71863c6cac91fb1f03)
 - 北京市轨道交通运营管理有限公司: https://www.bjmoa.cn/metroLineList.html?sline=24 (sha256:ddedd93a43517b979382164197817efd39322decadf613230f2a0350517f31e4)
 - 北京市轨道交通运营管理有限公司: https://www.bjmoa.cn/stationList_346.html?sline=26 (sha256:be8371f3d8389f940235bcca82aae2e5246f2691f45b28cd91b25abef571b78b)

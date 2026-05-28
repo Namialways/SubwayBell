@@ -37,6 +37,36 @@ class SubwayArchiveMapperTest {
     }
 
     @Test
+    fun archiveToEntitiesIncludesSegmentCalibrationMetadata() {
+        val archive = validArchive().copy(
+            timetableSegments = validArchive().timetableSegments.mapIndexed { index, segment ->
+                if (index == 0) segment.copy(sourceType = "userCalibration", isUserCalibrated = true) else segment
+            },
+        )
+
+        val entities = SubwayArchiveMapper.archiveToEntities(archive)
+        val restored = SubwayArchiveMapper.entitiesToArchive(
+            exportedAt = archive.exportedAt,
+            settings = SubwayArchiveMapper.run { archive.settings.toDomain() },
+            stationGroups = entities.stationGroups,
+            lines = entities.lines,
+            stations = entities.stations,
+            transferRelations = entities.transferRelations,
+            timetableProfiles = entities.timetableProfiles,
+            timetableSegments = entities.timetableSegments,
+            directionOverrides = entities.directionOverrides,
+            dataSources = entities.dataSources,
+            serviceWindows = entities.serviceWindows,
+            routePresets = entities.routePresets,
+            routePresetTransfers = entities.routePresetTransfers,
+        )
+
+        assertEquals("userCalibration", entities.timetableSegments.first().sourceType)
+        assertEquals(true, entities.timetableSegments.first().isUserCalibrated)
+        assertEquals(archive.timetableSegments, restored.timetableSegments)
+    }
+
+    @Test
     fun entitiesToArchiveRestoresUiEditableShape() {
         val archive = validArchive()
         val entities = SubwayArchiveMapper.archiveToEntities(archive)

@@ -35,6 +35,8 @@ export function deriveSegments({ lineId, profileId, direction, stations, station
       toStationId,
       direction,
       durationSeconds: derived.durationSeconds,
+      sourceType: derived.sourceType,
+      isUserCalibrated: false,
     });
     report.push({
       lineId,

@@ -147,6 +147,39 @@ class TimetableEditorViewModelTest {
     }
 
     @Test
+    fun changingSegmentDurationMarksItAsUserCalibrated() = runTest {
+        val repository = FakeTimetableEditorRepository(
+            lines = listOf(timetableLine("line-1", name = "Line 1")),
+            draftsByLine = mutableMapOf(
+                "line-1" to timetableDraft(
+                    segments = listOf(
+                        timetableSegmentDraft(
+                            segmentId = "seg-a-b",
+                            sourceType = "distanceEstimate",
+                            isUserCalibrated = false,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val viewModel = TimetableEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(TimetableEditorRouteArgs.LineId to "line-1")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        viewModel.updateSelectedSegmentDurationSeconds("210")
+        viewModel.save()
+        advanceUntilIdle()
+
+        val segment = repository.lastSavedDraft?.segments?.single()
+        assertEquals(210, segment?.durationSeconds)
+        assertEquals("userCalibration", segment?.sourceType)
+        assertEquals(true, segment?.isUserCalibrated)
+    }
+
+    @Test
     fun selectingAnotherProfileAsDefaultClearsThePreviousDefault() = runTest {
         val repository = FakeTimetableEditorRepository(
             lines = listOf(timetableLine("line-1", name = "Line 1")),

@@ -20,6 +20,8 @@ data class TimetableSegmentDraft(
     val toStationId: String,
     val direction: String,
     val durationSeconds: Int,
+    val sourceType: String = "unknown",
+    val isUserCalibrated: Boolean = false,
 )
 
 data class TimetableValidationError(

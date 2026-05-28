@@ -31,7 +31,7 @@ import com.subwaybell.core.data.db.entity.TransferRelationEntity
         DataSourceEntity::class,
         ServiceWindowEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(RoomConverters::class)
@@ -81,6 +81,13 @@ abstract class SubwayBellDatabase : RoomDatabase() {
                     """.trimIndent(),
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_service_windows_sourceId` ON `service_windows` (`sourceId`)")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `timetable_segments` ADD COLUMN `sourceType` TEXT NOT NULL DEFAULT 'unknown'")
+                db.execSQL("ALTER TABLE `timetable_segments` ADD COLUMN `isUserCalibrated` INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

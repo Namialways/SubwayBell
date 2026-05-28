@@ -18,6 +18,8 @@
 
 `line-sources.json` 是覆盖范围表。新增或调整线路时，先改这个配置，再补解析器或映射规则。
 
+图片版完整列车时刻表暂不做 OCR。原因是图片识别需要额外人工校验，容易把颜色标记、小交路和低清晰度字符误判。当前产品策略是：系统预置一套可复现生成的基础数据，用户只在图形界面或 JSON 中校准自己常用区间。
+
 ## 更新流程
 
 在仓库根目录执行：
@@ -49,6 +51,16 @@ gradle :app:testDebugUnitTest --tests com.subwaybell.app.DefaultArchiveAssetTest
 1. 同方向、同终点、同服务类型的相邻站首末车时间差。
 2. 官方站间距加线路速度估算。
 3. 150 秒兜底，并在 `build/report.md` 的“手动兜底区间”中列出。
+
+每个 `timetableSegment` 会保存来源：
+
+- `timeDelta`：由相邻站首末车时间差推导。
+- `distanceEstimate`：由官方站间距估算。
+- `manualFallback`：生成器兜底值，需要后续人工关注。
+- `userCalibration`：用户校准值，优先作为运行时 ETA 输入。
+- `unknown`：旧数据或外部导入未声明来源。
+
+用户在时刻表编辑界面修改区间耗时后，该区间会标记为用户校准。提醒会话不区分来源分支，始终读取当前数据库中的 `durationSeconds` 累加 ETA；定位只在换乘站、换乘后一站、终点前等关键点做校正。
 
 ## 工作日和节假日
 

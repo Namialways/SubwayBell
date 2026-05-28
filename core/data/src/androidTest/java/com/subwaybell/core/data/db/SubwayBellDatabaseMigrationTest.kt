@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SubwayBellDatabaseMigrationTest {
     @Test
-    fun migrationOneToTwoPreservesExistingDataAndCreatesMetadataTables() = runBlocking {
+    fun migrationOneToThreePreservesExistingDataAndCreatesMetadataTables() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "subway-bell-migration-${System.nanoTime()}.db"
         context.deleteDatabase(databaseName)
@@ -22,7 +22,7 @@ class SubwayBellDatabaseMigrationTest {
         createVersionOneDatabase(context, databaseName)
 
         val database = Room.databaseBuilder(context, SubwayBellDatabase::class.java, databaseName)
-            .addMigrations(SubwayBellDatabase.MIGRATION_1_2)
+            .addMigrations(SubwayBellDatabase.MIGRATION_1_2, SubwayBellDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
 
@@ -35,6 +35,8 @@ class SubwayBellDatabaseMigrationTest {
             assertEquals(emptyList<String>(), dao.getServiceWindows().map { it.windowId })
             assertTrue(database.hasTable("data_sources"))
             assertTrue(database.hasTable("service_windows"))
+            assertTrue(database.hasColumn("timetable_segments", "sourceType"))
+            assertTrue(database.hasColumn("timetable_segments", "isUserCalibrated"))
         } finally {
             database.close()
             context.deleteDatabase(databaseName)
@@ -82,6 +84,13 @@ class SubwayBellDatabaseMigrationTest {
         openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '$tableName'",
         ).use { cursor -> cursor.moveToFirst() }
+
+    private fun SubwayBellDatabase.hasColumn(tableName: String, columnName: String): Boolean =
+        openHelper.readableDatabase.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            generateSequence { if (cursor.moveToNext()) cursor.getString(nameIndex) else null }
+                .any { it == columnName }
+        }
 
     private companion object {
         val versionOneSchemaSql = listOf(

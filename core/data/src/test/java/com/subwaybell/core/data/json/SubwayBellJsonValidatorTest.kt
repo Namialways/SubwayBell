@@ -212,6 +212,15 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun invalidTimetableSegmentSourceTypeFails() {
+        val archive = validArchive().copy(
+            timetableSegments = listOf(validArchive().timetableSegments.first().copy(sourceType = "ocrImage")),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
     fun timetableRuleTypeWorkdayAliasPassesJsonValidation() {
         val archive = validArchive().copy(
             timetableProfiles = listOf(validArchive().timetableProfiles.first().copy(ruleType = "workday")),

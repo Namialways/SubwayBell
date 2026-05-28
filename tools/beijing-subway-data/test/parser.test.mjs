@@ -114,6 +114,8 @@ test("derives adjacent segments from train time deltas before distance fallback"
   });
 
   assert.equal(result.segments[0].durationSeconds, 120);
+  assert.equal(result.segments[0].sourceType, "timeDelta");
+  assert.equal(result.segments[1].sourceType, "distanceEstimate");
   assert.equal(result.report[0].sourceType, "timeDelta");
   assert.equal(result.report[1].sourceType, "distanceEstimate");
 });

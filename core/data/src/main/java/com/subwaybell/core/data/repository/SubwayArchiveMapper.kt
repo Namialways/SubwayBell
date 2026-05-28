@@ -127,6 +127,8 @@ object SubwayArchiveMapper {
                     toStationId = it.toStationId,
                     direction = it.direction,
                     durationSeconds = it.durationSeconds,
+                    sourceType = it.sourceType,
+                    isUserCalibrated = it.isUserCalibrated,
                 )
             },
             directionOverrides = archive.directionOverrides.map { it.toEntity() },
@@ -282,6 +284,8 @@ object SubwayArchiveMapper {
             toStationId = toStationId,
             direction = direction.toTravelDirection(),
             durationSeconds = durationSeconds,
+            sourceType = sourceType,
+            isUserCalibrated = isUserCalibrated,
         )
 
     fun RoutePresetEntity.toDomain(transfers: List<RoutePresetTransferEntity>): RoutePreset =
@@ -370,6 +374,8 @@ object SubwayArchiveMapper {
             toStationId = toStationId,
             direction = direction,
             durationSeconds = durationSeconds,
+            sourceType = sourceType,
+            isUserCalibrated = isUserCalibrated,
         )
 
     private fun DirectionOverrideEntity.toArchiveDirectionOverride(): ArchiveDirectionOverride =

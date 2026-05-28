@@ -41,7 +41,7 @@ object DataModule {
             SubwayBellDatabase::class.java,
             "subway_bell.db",
         )
-            .addMigrations(SubwayBellDatabase.MIGRATION_1_2)
+            .addMigrations(SubwayBellDatabase.MIGRATION_1_2, SubwayBellDatabase.MIGRATION_2_3)
             .build()
 
     @Provides

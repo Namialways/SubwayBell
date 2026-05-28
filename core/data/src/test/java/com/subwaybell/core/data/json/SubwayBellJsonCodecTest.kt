@@ -9,7 +9,15 @@ class SubwayBellJsonCodecTest {
 
     @Test
     fun archiveRoundTripPreservesAllTopLevelData() {
-        val archive = validArchive()
+        val archive = validArchive().copy(
+            timetableSegments = validArchive().timetableSegments.mapIndexed { index, segment ->
+                if (index == 0) {
+                    segment.copy(sourceType = "userCalibration", isUserCalibrated = true)
+                } else {
+                    segment
+                }
+            },
+        )
 
         val decoded = codec.decode(codec.encode(archive))
 
@@ -45,6 +53,11 @@ class SubwayBellJsonCodecTest {
                 options = setOf(RegexOption.DOT_MATCHES_ALL),
             ),
             ",\n  \"routePresets\":",
+        ).replace(
+            Regex(
+                pattern = ",\\n\\s+\"sourceType\": \"[^\"]+\",\\n\\s+\"isUserCalibrated\": (true|false)",
+            ),
+            "",
         )
 
         val decoded = codec.decode(legacyJson)
@@ -53,6 +66,8 @@ class SubwayBellJsonCodecTest {
         assertEquals(emptyList<ArchiveDirectionOverride>(), decoded.directionOverrides)
         assertEquals(emptyList<ArchiveDataSource>(), decoded.dataSources)
         assertEquals(emptyList<ArchiveServiceWindow>(), decoded.serviceWindows)
+        assertEquals("unknown", decoded.timetableSegments.first().sourceType)
+        assertEquals(false, decoded.timetableSegments.first().isUserCalibrated)
     }
 
     @Test

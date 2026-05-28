@@ -13,7 +13,7 @@ class SubwayBellJsonCodecTest {
 
         val decoded = codec.decode(codec.encode(archive))
 
-        assertEquals(2, decoded.schemaVersion)
+        assertEquals(3, decoded.schemaVersion)
         assertEquals(archive.exportedAt, decoded.exportedAt)
         assertEquals(archive.settings, decoded.settings)
         assertEquals(archive.stationGroups, decoded.stationGroups)
@@ -22,6 +22,8 @@ class SubwayBellJsonCodecTest {
         assertEquals(archive.timetableProfiles, decoded.timetableProfiles)
         assertEquals(archive.timetableSegments, decoded.timetableSegments)
         assertEquals(archive.directionOverrides, decoded.directionOverrides)
+        assertEquals(archive.dataSources, decoded.dataSources)
+        assertEquals(archive.serviceWindows, decoded.serviceWindows)
         assertEquals(archive.routePresets, decoded.routePresets)
     }
 
@@ -31,13 +33,15 @@ class SubwayBellJsonCodecTest {
 
         assertTrue(encoded.contains("\"exportedAt\""))
         assertTrue(encoded.contains("\"directionOverrides\""))
+        assertTrue(encoded.contains("\"dataSources\""))
+        assertTrue(encoded.contains("\"serviceWindows\""))
     }
 
     @Test
-    fun legacyArchiveWithoutDirectionOverridesDecodesWithEmptyList() {
+    fun legacyArchiveWithoutDirectionOverridesAndV3MetadataDecodesWithEmptyLists() {
         val legacyJson = codec.encode(validArchive().copy(schemaVersion = 1)).replace(
             Regex(
-                pattern = ",\\n\\s+\"directionOverrides\": \\[.*?\\],\\n\\s+\"routePresets\":",
+                pattern = ",\\n\\s+\"directionOverrides\": \\[.*?\\],\\n\\s+\"dataSources\": \\[.*?\\],\\n\\s+\"serviceWindows\": \\[.*?\\],\\n\\s+\"routePresets\":",
                 options = setOf(RegexOption.DOT_MATCHES_ALL),
             ),
             ",\n  \"routePresets\":",
@@ -47,6 +51,8 @@ class SubwayBellJsonCodecTest {
 
         assertEquals(1, decoded.schemaVersion)
         assertEquals(emptyList<ArchiveDirectionOverride>(), decoded.directionOverrides)
+        assertEquals(emptyList<ArchiveDataSource>(), decoded.dataSources)
+        assertEquals(emptyList<ArchiveServiceWindow>(), decoded.serviceWindows)
     }
 
     @Test

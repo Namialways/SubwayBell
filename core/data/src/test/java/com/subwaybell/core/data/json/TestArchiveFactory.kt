@@ -1,7 +1,7 @@
 package com.subwaybell.core.data.json
 
 fun validArchive() = SubwayBellArchive(
-    schemaVersion = 2,
+    schemaVersion = 3,
     exportedAt = "2026-05-25T00:00:00+08:00",
     settings = ArchiveSettings(
         advanceStationCount = 1,
@@ -58,6 +58,30 @@ fun validArchive() = SubwayBellArchive(
             selectedDirection = "forward",
             createdAtEpochMillis = 1,
             updatedAtEpochMillis = 1,
+        ),
+    ),
+    dataSources = listOf(
+        ArchiveDataSource(
+            sourceId = "bjsubway-smcsj-2026-05-28",
+            operator = "北京地铁",
+            url = "https://www.bjsubway.com/station/smcsj/",
+            fetchedAt = "2026-05-28T00:00:00+08:00",
+            contentHash = "sha256:test",
+            notes = "首末车时间",
+        ),
+    ),
+    serviceWindows = listOf(
+        ArchiveServiceWindow(
+            windowId = "window-1",
+            lineId = "line-1",
+            profileId = "workday",
+            direction = "forward",
+            stationId = "line-1-a",
+            terminalStationId = "line-1-c",
+            serviceKind = "full",
+            firstTrain = "05:10",
+            lastTrain = "23:10",
+            sourceId = "bjsubway-smcsj-2026-05-28",
         ),
     ),
     routePresets = listOf(

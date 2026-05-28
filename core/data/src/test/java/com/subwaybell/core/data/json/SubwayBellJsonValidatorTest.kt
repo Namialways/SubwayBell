@@ -36,6 +36,76 @@ class SubwayBellJsonValidatorTest {
     }
 
     @Test
+    fun schemaVersionThreePasses() {
+        val archive = validArchive().copy(schemaVersion = 3)
+
+        assertTrue(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun duplicateDataSourcesFail() {
+        val source = validArchive()
+        val archive = source.copy(dataSources = source.dataSources + source.dataSources.first())
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun duplicateServiceWindowsFail() {
+        val source = validArchive()
+        val archive = source.copy(serviceWindows = source.serviceWindows + source.serviceWindows.first())
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun serviceWindowMissingReferencesFail() {
+        val source = validArchive()
+        val archive = source.copy(
+            serviceWindows = listOf(
+                source.serviceWindows.first().copy(
+                    lineId = "missing-line",
+                    profileId = "missing-profile",
+                    stationId = "missing-station",
+                    terminalStationId = "missing-terminal",
+                    sourceId = "missing-source",
+                ),
+            ),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun invalidServiceWindowValuesFail() {
+        val source = validArchive()
+        val archive = source.copy(
+            serviceWindows = listOf(
+                source.serviceWindows.first().copy(
+                    direction = "sideways",
+                    serviceKind = "express",
+                    firstTrain = "25:99",
+                    lastTrain = "tomorrow",
+                ),
+            ),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
+    fun serviceWindowWithoutAnyTrainTimeFails() {
+        val source = validArchive()
+        val archive = source.copy(
+            serviceWindows = listOf(
+                source.serviceWindows.first().copy(firstTrain = null, lastTrain = null),
+            ),
+        )
+
+        assertFalse(validator.validate(archive).isEmpty())
+    }
+
+    @Test
     fun missingStationReferenceFails() {
         val archive = validArchive().copy(
             transferRelations = listOf(
@@ -201,6 +271,7 @@ class SubwayBellJsonValidatorTest {
         val archive = source.copy(
             timetableProfiles = stableProfiles,
             timetableSegments = stableSegments,
+            serviceWindows = emptyList(),
         )
 
         assertTrue(validator.validate(archive).isEmpty())

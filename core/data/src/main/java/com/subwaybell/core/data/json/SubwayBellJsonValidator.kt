@@ -24,6 +24,8 @@ class SubwayBellJsonValidator {
         addDuplicateErrors("lineId", archive.lines.map { it.lineId })
         addDuplicateErrors("transferId", archive.transferRelations.map { it.transferId })
         addDuplicateErrors("overrideId", archive.directionOverrides.map { it.overrideId })
+        addDuplicateErrors("sourceId", archive.dataSources.map { it.sourceId })
+        addDuplicateErrors("windowId", archive.serviceWindows.map { it.windowId })
         addDuplicateErrors(
             "directionOverride",
             archive.directionOverrides.map { "${it.lineId}|${it.fromStationId}|${it.toStationId}" },
@@ -51,6 +53,8 @@ class SubwayBellJsonValidator {
         }
 
         val lineIds = archive.lines.map { it.lineId }.toSet()
+        val profileIds = archive.timetableProfiles.map { it.profileId }.toSet()
+        val sourceIds = archive.dataSources.map { it.sourceId }.toSet()
         archive.transferRelations.forEach { transfer ->
             if (transfer.walkingMinutes < 0) {
                 add("换乘关系 ${transfer.transferId} 的步行时间不能为负数")
@@ -73,6 +77,17 @@ class SubwayBellJsonValidator {
             if (stationLineIds[transfer.toStationId] != null && stationLineIds[transfer.toStationId] != transfer.toLineId) {
                 add("换乘关系 ${transfer.transferId} 的终点站 ${transfer.toStationId} 不在线路 ${transfer.toLineId} 上")
             }
+        }
+
+        archive.serviceWindows.forEach { window ->
+            validateServiceWindow(
+                window = window,
+                lineIds = lineIds,
+                profileIds = profileIds,
+                stationIds = stationIds,
+                stationLineIds = stationLineIds,
+                sourceIds = sourceIds,
+            ).forEach(::add)
         }
 
         timetableEditorValidator.validate(
@@ -116,6 +131,54 @@ class SubwayBellJsonValidator {
         }
     }
 
+    private fun validateServiceWindow(
+        window: ArchiveServiceWindow,
+        lineIds: Set<String>,
+        profileIds: Set<String>,
+        stationIds: Set<String>,
+        stationLineIds: Map<String, String>,
+        sourceIds: Set<String>,
+    ): List<String> = buildList {
+        if (window.lineId !in lineIds) {
+            add("服务窗口 ${window.windowId} 引用了不存在的线路 ${window.lineId}")
+        }
+        if (window.profileId !in profileIds) {
+            add("服务窗口 ${window.windowId} 引用了不存在的时刻表类型 ${window.profileId}")
+        }
+        if (window.stationId !in stationIds) {
+            add("服务窗口 ${window.windowId} 引用了不存在的车站 ${window.stationId}")
+        }
+        if (window.terminalStationId !in stationIds) {
+            add("服务窗口 ${window.windowId} 引用了不存在的终点站 ${window.terminalStationId}")
+        }
+        if (window.sourceId !in sourceIds) {
+            add("服务窗口 ${window.windowId} 引用了不存在的数据来源 ${window.sourceId}")
+        }
+        if (window.direction.lowercase() !in VALID_DIRECTIONS) {
+            add("服务窗口 ${window.windowId} 的方向无效: ${window.direction}")
+        }
+        if (window.serviceKind.lowercase() !in VALID_SERVICE_KINDS) {
+            add("服务窗口 ${window.windowId} 的服务类型无效: ${window.serviceKind}")
+        }
+        if (window.firstTrain == null && window.lastTrain == null) {
+            add("服务窗口 ${window.windowId} 必须至少包含首班车或末班车时间")
+        }
+        listOfNotNull(window.firstTrain, window.lastTrain).forEach { trainTime ->
+            if (!TRAIN_TIME_PATTERN.matches(trainTime)) {
+                add("服务窗口 ${window.windowId} 的列车时间无效: $trainTime")
+            }
+        }
+        if (stationLineIds[window.stationId] != null && stationLineIds[window.stationId] != window.lineId) {
+            add("服务窗口 ${window.windowId} 的车站 ${window.stationId} 不在线路 ${window.lineId} 上")
+        }
+        if (
+            stationLineIds[window.terminalStationId] != null &&
+            stationLineIds[window.terminalStationId] != window.lineId
+        ) {
+            add("服务窗口 ${window.windowId} 的终点站 ${window.terminalStationId} 不在线路 ${window.lineId} 上")
+        }
+    }
+
     private fun validateSettings(settings: ArchiveSettings): List<String> = buildList {
         if (settings.advanceStationCount <= 0) {
             add("设置中的提前提醒站数必须大于 0")
@@ -144,10 +207,12 @@ class SubwayBellJsonValidator {
     }
 
     private companion object {
-        val SUPPORTED_SCHEMA_VERSIONS = setOf(1, 2)
+        val SUPPORTED_SCHEMA_VERSIONS = setOf(1, 2, 3)
         val VALID_ALERT_MODES = setOf("vibrate", "sound")
         val VALID_CALENDAR_MODES = setOf("auto", "weekday", "workday", "weekend", "holiday", "special")
         val VALID_DIRECTIONS = setOf("forward", "backward")
+        val VALID_SERVICE_KINDS = setOf("full", "short_turn", "temporary", "unknown")
+        val TRAIN_TIME_PATTERN = Regex("^(?:[01]?\\d|2[0-3]):[0-5]\\d$|^次日(?:[01]?\\d|2[0-3]):[0-5]\\d$")
     }
 }
 
@@ -157,6 +222,8 @@ private fun String.duplicateFieldLabel(): String =
         "lineId" -> "线路编号"
         "transferId" -> "换乘关系编号"
         "overrideId" -> "方向覆盖编号"
+        "sourceId" -> "数据来源编号"
+        "windowId" -> "服务窗口编号"
         "directionOverride" -> "方向覆盖组合"
         "routeId" -> "路线编号"
         "stationId" -> "站点编号"

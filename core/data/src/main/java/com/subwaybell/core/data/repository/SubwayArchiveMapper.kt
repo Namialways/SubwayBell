@@ -1,14 +1,18 @@
 package com.subwaybell.core.data.repository
 
-import com.subwaybell.core.data.db.entity.LineEntity
+import com.subwaybell.core.data.db.entity.DataSourceEntity
 import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
+import com.subwaybell.core.data.db.entity.LineEntity
 import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
+import com.subwaybell.core.data.db.entity.ServiceWindowEntity
 import com.subwaybell.core.data.db.entity.StationEntity
 import com.subwaybell.core.data.db.entity.StationGroupEntity
 import com.subwaybell.core.data.db.entity.TimetableProfileEntity
 import com.subwaybell.core.data.db.entity.TimetableSegmentEntity
 import com.subwaybell.core.data.db.entity.TransferRelationEntity
+import com.subwaybell.core.data.json.ArchiveDataSource
+import com.subwaybell.core.data.json.ArchiveServiceWindow
 import com.subwaybell.core.data.json.ArchiveLine
 import com.subwaybell.core.data.json.ArchiveDirectionOverride
 import com.subwaybell.core.data.json.ArchiveRoutePreset
@@ -38,7 +42,7 @@ import com.subwaybell.core.domain.model.TransferRelation
 import com.subwaybell.core.domain.model.TravelDirection
 
 object SubwayArchiveMapper {
-    private const val SchemaVersion = 2
+    private const val SchemaVersion = 3
 
     fun archiveToEntities(archive: SubwayBellArchive): SubwayDataEntities {
         val lines = archive.lines.map {
@@ -126,6 +130,8 @@ object SubwayArchiveMapper {
                 )
             },
             directionOverrides = archive.directionOverrides.map { it.toEntity() },
+            dataSources = archive.dataSources.map { it.toEntity() },
+            serviceWindows = archive.serviceWindows.map { it.toEntity() },
             routePresets = archive.routePresets.map {
                 RoutePresetEntity(
                     routeId = it.routeId,
@@ -161,6 +167,8 @@ object SubwayArchiveMapper {
         timetableProfiles: List<TimetableProfileEntity>,
         timetableSegments: List<TimetableSegmentEntity>,
         directionOverrides: List<DirectionOverrideEntity>,
+        dataSources: List<DataSourceEntity>,
+        serviceWindows: List<ServiceWindowEntity>,
         routePresets: List<RoutePresetEntity>,
         routePresetTransfers: List<RoutePresetTransferEntity>,
     ): SubwayBellArchive {
@@ -190,6 +198,8 @@ object SubwayArchiveMapper {
             timetableProfiles = timetableProfiles.map { it.toArchiveTimetableProfile() },
             timetableSegments = timetableSegments.map { it.toArchiveTimetableSegment() },
             directionOverrides = directionOverrides.map { it.toArchiveDirectionOverride() },
+            dataSources = dataSources.map { it.toArchiveDataSource() },
+            serviceWindows = serviceWindows.map { it.toArchiveServiceWindow() },
             routePresets = routePresets.map { route ->
                 ArchiveRoutePreset(
                     routeId = route.routeId,
@@ -373,6 +383,30 @@ object SubwayArchiveMapper {
             updatedAtEpochMillis = updatedAtEpochMillis,
         )
 
+    private fun DataSourceEntity.toArchiveDataSource(): ArchiveDataSource =
+        ArchiveDataSource(
+            sourceId = sourceId,
+            operator = operator,
+            url = url,
+            fetchedAt = fetchedAt,
+            contentHash = contentHash,
+            notes = notes,
+        )
+
+    private fun ServiceWindowEntity.toArchiveServiceWindow(): ArchiveServiceWindow =
+        ArchiveServiceWindow(
+            windowId = windowId,
+            lineId = lineId,
+            profileId = profileId,
+            direction = direction,
+            stationId = stationId,
+            terminalStationId = terminalStationId,
+            serviceKind = serviceKind,
+            firstTrain = firstTrain,
+            lastTrain = lastTrain,
+            sourceId = sourceId,
+        )
+
     private fun ArchiveDirectionOverride.toEntity(): DirectionOverrideEntity =
         DirectionOverrideEntity(
             overrideId = overrideId,
@@ -382,6 +416,30 @@ object SubwayArchiveMapper {
             selectedDirection = selectedDirection,
             createdAtEpochMillis = createdAtEpochMillis,
             updatedAtEpochMillis = updatedAtEpochMillis,
+        )
+
+    private fun ArchiveDataSource.toEntity(): DataSourceEntity =
+        DataSourceEntity(
+            sourceId = sourceId,
+            operator = operator,
+            url = url,
+            fetchedAt = fetchedAt,
+            contentHash = contentHash,
+            notes = notes,
+        )
+
+    private fun ArchiveServiceWindow.toEntity(): ServiceWindowEntity =
+        ServiceWindowEntity(
+            windowId = windowId,
+            lineId = lineId,
+            profileId = profileId,
+            direction = direction,
+            stationId = stationId,
+            terminalStationId = terminalStationId,
+            serviceKind = serviceKind,
+            firstTrain = firstTrain,
+            lastTrain = lastTrain,
+            sourceId = sourceId,
         )
 
     private fun ReminderSettings.toArchiveSettings(): ArchiveSettings =
@@ -466,6 +524,8 @@ data class SubwayDataEntities(
     val timetableProfiles: List<TimetableProfileEntity>,
     val timetableSegments: List<TimetableSegmentEntity>,
     val directionOverrides: List<DirectionOverrideEntity>,
+    val dataSources: List<DataSourceEntity>,
+    val serviceWindows: List<ServiceWindowEntity>,
     val routePresets: List<RoutePresetEntity>,
     val routePresetTransfers: List<RoutePresetTransferEntity>,
 )

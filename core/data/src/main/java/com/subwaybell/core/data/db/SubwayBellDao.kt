@@ -6,10 +6,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Transaction
+import com.subwaybell.core.data.db.entity.DataSourceEntity
 import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
 import com.subwaybell.core.data.db.entity.LineEntity
 import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
+import com.subwaybell.core.data.db.entity.ServiceWindowEntity
 import com.subwaybell.core.data.db.entity.StationEntity
 import com.subwaybell.core.data.db.entity.StationGroupEntity
 import com.subwaybell.core.data.db.entity.TimetableProfileEntity
@@ -23,6 +25,9 @@ abstract class SubwayBellDao {
 
     @Query("SELECT * FROM lines ORDER BY name")
     abstract suspend fun getLines(): List<LineEntity>
+
+    @Query("SELECT COUNT(*) FROM lines")
+    abstract suspend fun countLines(): Int
 
     @Query("SELECT * FROM lines WHERE lineId = :lineId")
     abstract suspend fun getLine(lineId: String): LineEntity?
@@ -71,6 +76,12 @@ abstract class SubwayBellDao {
 
     @Query("SELECT * FROM direction_overrides ORDER BY lineId, overrideId")
     abstract suspend fun getDirectionOverrides(): List<DirectionOverrideEntity>
+
+    @Query("SELECT * FROM data_sources ORDER BY sourceId")
+    abstract suspend fun getDataSources(): List<DataSourceEntity>
+
+    @Query("SELECT * FROM service_windows ORDER BY lineId, profileId, direction, windowId")
+    abstract suspend fun getServiceWindows(): List<ServiceWindowEntity>
 
     @Query(
         """
@@ -166,6 +177,12 @@ abstract class SubwayBellDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertDirectionOverrides(overrides: List<DirectionOverrideEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertDataSources(sources: List<DataSourceEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertServiceWindows(windows: List<ServiceWindowEntity>)
+
     @Transaction
     open suspend fun saveLineDraftGraph(
         line: LineEntity,
@@ -246,9 +263,13 @@ abstract class SubwayBellDao {
         timetableProfiles: List<TimetableProfileEntity>,
         timetableSegments: List<TimetableSegmentEntity>,
         directionOverrides: List<DirectionOverrideEntity>,
+        dataSources: List<DataSourceEntity>,
+        serviceWindows: List<ServiceWindowEntity>,
         routePresets: List<RoutePresetEntity>,
         routePresetTransfers: List<RoutePresetTransferEntity>,
     ) {
+        clearServiceWindows()
+        clearDataSources()
         clearDirectionOverrides()
         clearRoutePresetTransfers()
         clearRoutePresets()
@@ -265,10 +286,18 @@ abstract class SubwayBellDao {
         insertTransferRelations(transferRelations)
         insertTimetableProfiles(timetableProfiles)
         insertTimetableSegments(timetableSegments)
+        insertDataSources(dataSources)
+        insertServiceWindows(serviceWindows)
         insertDirectionOverrides(directionOverrides)
         insertRoutePresets(routePresets)
         insertRoutePresetTransfers(routePresetTransfers)
     }
+
+    @Query("DELETE FROM service_windows")
+    protected abstract suspend fun clearServiceWindows()
+
+    @Query("DELETE FROM data_sources")
+    protected abstract suspend fun clearDataSources()
 
     @Query("DELETE FROM direction_overrides")
     protected abstract suspend fun clearDirectionOverrides()

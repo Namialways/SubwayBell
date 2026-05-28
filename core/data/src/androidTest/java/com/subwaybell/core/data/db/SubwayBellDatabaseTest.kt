@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.subwaybell.core.data.db.entity.DataSourceEntity
 import com.subwaybell.core.data.db.entity.DirectionOverrideEntity
 import com.subwaybell.core.data.db.entity.LineEntity
 import com.subwaybell.core.data.db.entity.RoutePresetEntity
 import com.subwaybell.core.data.db.entity.RoutePresetTransferEntity
+import com.subwaybell.core.data.db.entity.ServiceWindowEntity
 import com.subwaybell.core.data.db.entity.StationEntity
 import com.subwaybell.core.data.db.entity.StationGroupEntity
 import com.subwaybell.core.data.db.entity.TimetableProfileEntity
@@ -71,10 +73,32 @@ class SubwayBellDatabaseTest {
         dao.insertRoutePresets(listOf(RoutePresetEntity("route-1", "Commute", "station-a", "station-a", 1, 1)))
         dao.insertRoutePresetTransfers(listOf(RoutePresetTransferEntity("route-1", "station-a", 0)))
         dao.insertDirectionOverrides(listOf(DirectionOverrideEntity("override-1", "line-1", "station-a", "station-a", "forward", 1, 1)))
+        dao.insertDataSources(
+            listOf(DataSourceEntity("source-1", "北京地铁", "https://www.bjsubway.com/", "2026-05-28", "sha256:test", null)),
+        )
+        dao.insertServiceWindows(
+            listOf(
+                ServiceWindowEntity(
+                    windowId = "window-1",
+                    lineId = "line-1",
+                    profileId = "workday",
+                    direction = "forward",
+                    stationId = "station-a",
+                    terminalStationId = "station-a",
+                    serviceKind = "full",
+                    firstTrain = "05:10",
+                    lastTrain = "23:10",
+                    sourceId = "source-1",
+                ),
+            ),
+        )
 
         assertEquals(1, dao.getLines().size)
+        assertEquals(1, dao.countLines())
         assertEquals(1, dao.getStationsForLine("line-1").size)
         assertEquals(1, dao.getRoutePresetTransfers("route-1").size)
         assertEquals("forward", dao.findDirectionOverride("line-1", "station-a", "station-a")?.selectedDirection)
+        assertEquals(listOf("source-1"), dao.getDataSources().map { it.sourceId })
+        assertEquals(listOf("window-1"), dao.getServiceWindows().map { it.windowId })
     }
 }

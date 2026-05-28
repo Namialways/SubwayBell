@@ -35,7 +35,9 @@ object DataModule {
             context,
             SubwayBellDatabase::class.java,
             "subway_bell.db",
-        ).build()
+        )
+            .addMigrations(SubwayBellDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideSubwayBellDao(database: SubwayBellDatabase): SubwayBellDao =

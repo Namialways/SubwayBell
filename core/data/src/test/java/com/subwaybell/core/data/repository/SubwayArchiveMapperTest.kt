@@ -29,6 +29,14 @@ class SubwayArchiveMapperTest {
     }
 
     @Test
+    fun archiveToEntitiesIncludesV3Metadata() {
+        val entities = SubwayArchiveMapper.archiveToEntities(validArchive())
+
+        assertEquals(validArchive().dataSources, entities.dataSources.map { it.toArchive() })
+        assertEquals(validArchive().serviceWindows, entities.serviceWindows.map { it.toArchive() })
+    }
+
+    @Test
     fun entitiesToArchiveRestoresUiEditableShape() {
         val archive = validArchive()
         val entities = SubwayArchiveMapper.archiveToEntities(archive)
@@ -52,6 +60,8 @@ class SubwayArchiveMapperTest {
             timetableProfiles = entities.timetableProfiles,
             timetableSegments = entities.timetableSegments,
             directionOverrides = entities.directionOverrides,
+            dataSources = entities.dataSources,
+            serviceWindows = entities.serviceWindows,
             routePresets = entities.routePresets,
             routePresetTransfers = entities.routePresetTransfers,
         )
@@ -60,6 +70,8 @@ class SubwayArchiveMapperTest {
         assertEquals(archive.routePresets.first().transferStationIds, restored.routePresets.first().transferStationIds)
         assertEquals("2026-05-25T00:00:00+08:00", restored.exportedAt)
         assertEquals(archive.directionOverrides, restored.directionOverrides)
+        assertEquals(archive.dataSources, restored.dataSources)
+        assertEquals(archive.serviceWindows, restored.serviceWindows)
         assertEquals("sound", restored.settings.transferAlertMode)
         assertEquals("weekend", restored.settings.calendarMode)
         assertEquals(true, restored.settings.enableTransferLocationCorrection)
@@ -84,3 +96,27 @@ class SubwayArchiveMapperTest {
         assertEquals(false, restored.enableTransferLocationCorrection)
     }
 }
+
+private fun com.subwaybell.core.data.db.entity.DataSourceEntity.toArchive() =
+    com.subwaybell.core.data.json.ArchiveDataSource(
+        sourceId = sourceId,
+        operator = operator,
+        url = url,
+        fetchedAt = fetchedAt,
+        contentHash = contentHash,
+        notes = notes,
+    )
+
+private fun com.subwaybell.core.data.db.entity.ServiceWindowEntity.toArchive() =
+    com.subwaybell.core.data.json.ArchiveServiceWindow(
+        windowId = windowId,
+        lineId = lineId,
+        profileId = profileId,
+        direction = direction,
+        stationId = stationId,
+        terminalStationId = terminalStationId,
+        serviceKind = serviceKind,
+        firstTrain = firstTrain,
+        lastTrain = lastTrain,
+        sourceId = sourceId,
+    )

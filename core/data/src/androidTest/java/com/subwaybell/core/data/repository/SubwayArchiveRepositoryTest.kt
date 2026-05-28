@@ -7,6 +7,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.subwaybell.core.data.db.SubwayBellDatabase
+import com.subwaybell.core.data.json.ArchiveDataSource
+import com.subwaybell.core.data.json.ArchiveServiceWindow
 import com.subwaybell.core.data.json.ArchiveLine
 import com.subwaybell.core.data.json.ArchiveRoutePreset
 import com.subwaybell.core.data.json.ArchiveSettings
@@ -74,6 +76,8 @@ class SubwayArchiveRepositoryTest {
         assertEquals(AlertMode.Sound, settings.transferAlertMode)
         assertEquals(CalendarMode.Weekend, settings.calendarMode)
         assertEquals(listOf("station-a", "station-b"), dataRepository.getLine("line-1")?.stations?.map { it.stationId })
+        assertEquals(testArchive().dataSources, dataRepository.exportArchive("now", settings).dataSources)
+        assertEquals(testArchive().serviceWindows, dataRepository.exportArchive("now", settings).serviceWindows)
     }
 
     @Test
@@ -109,7 +113,7 @@ class SubwayArchiveRepositoryTest {
     }
 
     private fun testArchive() = SubwayBellArchive(
-        schemaVersion = 1,
+        schemaVersion = 3,
         exportedAt = "2026-05-25T00:00:00+08:00",
         settings = ArchiveSettings(
             advanceStationCount = 2,
@@ -139,6 +143,30 @@ class SubwayArchiveRepositoryTest {
         timetableProfiles = listOf(ArchiveTimetableProfile("workday", "Workday", "weekday", true)),
         timetableSegments = listOf(
             ArchiveTimetableSegment("seg-a-b", "line-1", "workday", "station-a", "station-b", "forward", 120),
+        ),
+        dataSources = listOf(
+            ArchiveDataSource(
+                sourceId = "source-1",
+                operator = "北京地铁",
+                url = "https://www.bjsubway.com/station/smcsj/",
+                fetchedAt = "2026-05-28T00:00:00+08:00",
+                contentHash = "sha256:test",
+                notes = "首末车时间",
+            ),
+        ),
+        serviceWindows = listOf(
+            ArchiveServiceWindow(
+                windowId = "window-1",
+                lineId = "line-1",
+                profileId = "workday",
+                direction = "forward",
+                stationId = "station-a",
+                terminalStationId = "station-b",
+                serviceKind = "full",
+                firstTrain = "05:10",
+                lastTrain = "23:10",
+                sourceId = "source-1",
+            ),
         ),
         routePresets = listOf(
             ArchiveRoutePreset("route-1", "Commute", "station-a", listOf("station-b"), "station-b", 1, 1),

@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.subwaybell.core.data.db.SubwayBellDatabase
+import com.subwaybell.core.data.json.ArchiveDataSource
+import com.subwaybell.core.data.json.ArchiveServiceWindow
 import com.subwaybell.core.data.json.ArchiveLine
 import com.subwaybell.core.data.json.ArchiveRoutePreset
 import com.subwaybell.core.data.json.ArchiveSettings
@@ -55,6 +57,8 @@ class SubwayDataRepositoryTest {
         assertEquals(listOf("station-a", "station-b"), line?.stations?.map { it.stationId })
         assertEquals(listOf("station-b"), route?.transferStationIds)
         assertEquals(listOf("station-a", "station-b"), exported.lines.first().stations.map { it.stationId })
+        assertEquals(testArchive().dataSources, exported.dataSources)
+        assertEquals(testArchive().serviceWindows, exported.serviceWindows)
     }
 
     @Test
@@ -125,7 +129,7 @@ class SubwayDataRepositoryTest {
     }
 
     private fun testArchive() = SubwayBellArchive(
-        schemaVersion = 1,
+        schemaVersion = 3,
         exportedAt = "2026-05-25T00:00:00+08:00",
         settings = ArchiveSettings(
             advanceStationCount = 1,
@@ -163,6 +167,30 @@ class SubwayDataRepositoryTest {
                 selectedDirection = "forward",
                 createdAtEpochMillis = 1,
                 updatedAtEpochMillis = 2,
+            ),
+        ),
+        dataSources = listOf(
+            ArchiveDataSource(
+                sourceId = "source-1",
+                operator = "北京地铁",
+                url = "https://www.bjsubway.com/station/smcsj/",
+                fetchedAt = "2026-05-28T00:00:00+08:00",
+                contentHash = "sha256:test",
+                notes = "首末车时间",
+            ),
+        ),
+        serviceWindows = listOf(
+            ArchiveServiceWindow(
+                windowId = "window-1",
+                lineId = "line-1",
+                profileId = "workday",
+                direction = "forward",
+                stationId = "station-a",
+                terminalStationId = "station-b",
+                serviceKind = "full",
+                firstTrain = "05:10",
+                lastTrain = "23:10",
+                sourceId = "source-1",
             ),
         ),
         routePresets = listOf(

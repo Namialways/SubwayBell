@@ -51,6 +51,8 @@ class SubwayDataRepository(
             timetableProfiles = entities.timetableProfiles,
             timetableSegments = entities.timetableSegments,
             directionOverrides = entities.directionOverrides,
+            dataSources = entities.dataSources,
+            serviceWindows = entities.serviceWindows,
             routePresets = entities.routePresets,
             routePresetTransfers = entities.routePresetTransfers,
         )
@@ -68,10 +70,14 @@ class SubwayDataRepository(
             timetableProfiles = dao.getTimetableProfiles(),
             timetableSegments = dao.getTimetableSegments(),
             directionOverrides = dao.getDirectionOverrides(),
+            dataSources = dao.getDataSources(),
+            serviceWindows = dao.getServiceWindows(),
             routePresets = routePresets,
             routePresetTransfers = routePresets.flatMap { dao.getRoutePresetTransfers(it.routeId) },
         )
     }
+
+    suspend fun hasAnyLines(): Boolean = dao.countLines() > 0
 
     suspend fun getStationGroups(): List<StationGroup> =
         dao.getStationGroups().map { SubwayArchiveMapper.run { it.toDomain() } }

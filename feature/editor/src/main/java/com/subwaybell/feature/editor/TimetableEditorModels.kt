@@ -83,6 +83,19 @@ data class TimetableEditorUiState(
 
     val selectedProfileIndex: Int
         get() = profiles.indexOfFirst { it.profileId == selectedProfileId }
+
+    fun stationName(stationId: String): String =
+        selectedLine?.stations
+            ?.firstOrNull { station -> station.stationId == stationId }
+            ?.name
+            ?.takeIf { it.isNotBlank() }
+            ?: "未知站点"
+
+    fun stationSummary(stationId: String): String =
+        selectedLine?.stations
+            ?.firstOrNull { station -> station.stationId == stationId }
+            ?.userVisibleSummary()
+            ?: "未匹配到当前线路站点"
 }
 
 data class TimetableEditorCallbacks(
@@ -165,3 +178,15 @@ fun TimetableEditorUiState.toDraft(): TimetableEditorDraft =
         profiles = profiles.map { it.toDraft() },
         segments = segments.map { it.toDraft() },
     )
+
+fun TimetableEditorSegmentUiState.stationPairLabel(state: TimetableEditorUiState): String =
+    "${state.stationName(fromStationId)} -> ${state.stationName(toStationId)}"
+
+fun TimetableRuleType.userVisibleLabel(): String =
+    when (semantic) {
+        TimetableRuleType.Semantic.Weekday -> "工作日"
+        TimetableRuleType.Semantic.Weekend -> "周末"
+        TimetableRuleType.Semantic.Holiday -> "节假日"
+        TimetableRuleType.Semantic.Special -> "特殊日"
+        TimetableRuleType.Semantic.Unknown -> "未知日历"
+    }

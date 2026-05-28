@@ -122,3 +122,22 @@ fun LineEditorUiState.toDraft(originalBranchType: BranchType?): LineDraft =
         layoutMode = layoutMode,
         nodes = nodes.sortedBy { it.order }.map { it.toDraftNode() },
     )
+
+fun LineEditorNodeUiState.userVisibleSummary(): String =
+    buildList {
+        add("第 $order 站")
+        if (isTransferStation) add("换乘站")
+        add("定位半径 $radiusMeters 米")
+    }.joinToString(" · ")
+
+fun Station.userVisibleSummary(): String =
+    buildList {
+        add("第 $order 站")
+        if (isTransferStation) add("换乘站")
+    }.joinToString(" · ")
+
+fun BranchType.userVisibleLabel(): String =
+    when (this) {
+        BranchType.None -> "无分支"
+        BranchType.Branch -> "支线"
+    }

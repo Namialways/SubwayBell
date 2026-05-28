@@ -310,7 +310,7 @@ private fun LineMetadataSection(
         ) {
             AssistChip(
                 onClick = {},
-                label = { Text("分支: ${state.branchType.name}") },
+                label = { Text("分支：${state.branchType.userVisibleLabel()}") },
             )
             FilterChip(
                 selected = state.layoutMode == LayoutMode.Horizontal,
@@ -338,7 +338,7 @@ private fun StationSearchSection(
             value = state.stationSearchQuery,
             onValueChange = callbacks.onSearchQueryChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("搜索站点或站点组") },
+            label = { Text("搜索站点名称") },
             singleLine = true,
         )
         state.stationSearchResults.take(4).forEach { station ->
@@ -346,7 +346,7 @@ private fun StationSearchSection(
         }
         if (state.stationGroupSearchResults.isNotEmpty()) {
             Text(
-                text = "匹配站点组: " + state.stationGroupSearchResults.take(3).joinToString { it.displayName },
+                text = "可能的同名站：" + state.stationGroupSearchResults.take(3).joinToString { it.displayName },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -368,7 +368,7 @@ private fun StationResultRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = station.stationGroupId,
+                text = station.userVisibleSummary(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -449,7 +449,7 @@ private fun NodeRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = node.stationGroupId.ifBlank { "未设置站点组" },
+                        text = node.userVisibleSummary(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -515,7 +515,7 @@ private fun NodeDetailSection(
         Text("节点信息", style = MaterialTheme.typography.titleMedium)
         if (node == null) {
             Text(
-                text = "选择一个节点后可编辑站点名称、站点组、半径和坐标。",
+                text = "选择一个节点后可编辑站点名称、定位半径和坐标。",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             return
@@ -532,13 +532,6 @@ private fun NodeDetailSection(
             onValueChange = callbacks.onUpdateSelectedNodeName,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("站点名称") },
-            singleLine = true,
-        )
-        OutlinedTextField(
-            value = node.stationGroupId,
-            onValueChange = callbacks.onUpdateSelectedNodeStationGroupId,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("站点组 ID") },
             singleLine = true,
         )
         OutlinedTextField(

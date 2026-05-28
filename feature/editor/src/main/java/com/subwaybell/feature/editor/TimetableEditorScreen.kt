@@ -15,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.subwaybell.core.data.repository.TimetableRuleType
-import com.subwaybell.core.domain.model.Line
 import com.subwaybell.core.domain.model.Station
 
 @Composable
@@ -385,7 +383,7 @@ private fun ProfileSection(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(profile.profileId)
+                    Text(profile.name + if (profile.isDefault) "（默认）" else "")
                     if (isSelected) {
                         OutlinedTextField(
                             value = profile.name,
@@ -401,7 +399,7 @@ private fun ProfileSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(profile.ruleType.storedValue)
+                        Text(profile.ruleType.userVisibleLabel())
                         if (isSelected) {
                             Switch(
                                 checked = profile.isDefault,
@@ -446,26 +444,70 @@ private fun SegmentSection(
     state: TimetableEditorUiState,
     callbacks: TimetableEditorCallbacks,
 ) {
+    val stations = state.selectedLine?.stations.orEmpty().sortedBy { station -> station.order }
+    val segmentsByStation = state.selectedProfileSegments.groupBy { segment -> segment.fromStationId }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("区间耗时", style = MaterialTheme.typography.titleMedium)
+        Text("站点时刻配置", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = callbacks.onAddSegment) { Text("新增") }
-            OutlinedButton(onClick = callbacks.onInsertSegmentBefore) { Text("前插") }
-            OutlinedButton(onClick = callbacks.onInsertSegmentAfter) { Text("后插") }
+            Button(onClick = callbacks.onAddSegment) { Text("新增区间") }
+            OutlinedButton(onClick = callbacks.onInsertSegmentBefore) { Text("前面插入") }
+            OutlinedButton(onClick = callbacks.onInsertSegmentAfter) { Text("后面插入") }
             OutlinedButton(onClick = callbacks.onDeleteSelectedSegment) { Text("删除") }
         }
-        state.selectedProfileSegments.forEach { segment ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { callbacks.onSelectSegment(segment.segmentId) },
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text("${segment.fromStationId} -> ${segment.toStationId}")
-                    Text("${segment.durationSeconds} 秒")
-                    Text("来源：${segment.sourceType.toSegmentSourceLabel()}", style = MaterialTheme.typography.bodySmall)
+        if (stations.isEmpty()) {
+            Text("请选择线路", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        stations.forEach { station ->
+            StationTimingCard(
+                station = station,
+                state = state,
+                segments = segmentsByStation[station.stationId].orEmpty(),
+                selectedSegmentId = state.selectedSegmentId,
+                onSelectSegment = callbacks.onSelectSegment,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StationTimingCard(
+    station: Station,
+    state: TimetableEditorUiState,
+    segments: List<TimetableEditorSegmentUiState>,
+    selectedSegmentId: String?,
+    onSelectSegment: (String) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("${station.order}. ${station.name}", style = MaterialTheme.typography.titleSmall)
+            Text(station.userVisibleSummary(), style = MaterialTheme.typography.bodySmall)
+            if (segments.isEmpty()) {
+                Text("暂无区间耗时", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                segments.forEachIndexed { index, segment ->
+                    if (index > 0) {
+                        HorizontalDivider()
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(segment.stationPairLabel(state), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "${segment.durationSeconds} 秒 · 来源：${segment.sourceType.toSegmentSourceLabel()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = { onSelectSegment(segment.segmentId) }) {
+                            Text(if (segment.segmentId == selectedSegmentId) "正在编辑" else "编辑")
+                        }
+                    }
                 }
             }
         }
@@ -510,7 +552,7 @@ private fun SearchResultRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(station.name)
-            Text(station.stationGroupId, style = MaterialTheme.typography.bodySmall)
+            Text(station.userVisibleSummary(), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onJump(station.stationId) }) { Text("跳转") }
                 OutlinedButton(onClick = { onUseAsFrom(station.stationId) }) { Text("设为起点") }
@@ -537,28 +579,91 @@ private fun DetailSection(
             Text("选择一个区间后进行编辑。")
             return
         }
-        OutlinedTextField(
-            value = selected.fromStationId,
-            onValueChange = callbacks.onUpdateSelectedSegmentFromStationId,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("起点") },
+        Text(selected.stationPairLabel(state), style = MaterialTheme.typography.titleSmall)
+        StationEndpointSelector(
+            label = "起点站",
+            selectedStationId = selected.fromStationId,
+            state = state,
+            testTag = "timetable-editor-from-station-dropdown",
+            onStationSelected = callbacks.onUpdateSelectedSegmentFromStationId,
         )
-        OutlinedTextField(
-            value = selected.toStationId,
-            onValueChange = callbacks.onUpdateSelectedSegmentToStationId,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("终点") },
+        StationEndpointSelector(
+            label = "终点站",
+            selectedStationId = selected.toStationId,
+            state = state,
+            testTag = "timetable-editor-to-station-dropdown",
+            onStationSelected = callbacks.onUpdateSelectedSegmentToStationId,
         )
         OutlinedTextField(
             value = selected.durationSeconds.toString(),
             onValueChange = callbacks.onUpdateSelectedSegmentDurationSeconds,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("耗时(秒)") },
+            label = { Text("运行耗时（秒）") },
         )
         Text("来源：${selected.sourceType.toSegmentSourceLabel()}", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun StationEndpointSelector(
+    label: String,
+    selectedStationId: String,
+    state: TimetableEditorUiState,
+    testTag: String,
+    onStationSelected: (String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val stations = state.selectedLine?.stations.orEmpty().sortedBy { station -> station.order }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { menuOpen = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(testTag),
+                enabled = stations.isNotEmpty(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = state.stationName(selectedStationId),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = state.stationSummary(selectedStationId),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+            ) {
+                stations.forEach { station ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = station.userVisibleSummary(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onStationSelected(station.stationId)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

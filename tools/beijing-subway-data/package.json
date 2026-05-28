@@ -1,0 +1,9 @@
+{
+  "name": "beijing-subway-data",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "generate": "node src/generate-default-archive.mjs"
+  }
+}

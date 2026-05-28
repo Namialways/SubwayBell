@@ -1,0 +1,58 @@
+{
+  "profiles": [
+    { "profileId": "weekday", "name": "工作日", "ruleType": "weekday", "isDefault": true },
+    { "profileId": "weekend_holiday", "name": "周末/节假日", "ruleType": "holiday", "isDefault": false }
+  ],
+  "sources": [
+    {
+      "sourceKey": "bjsubway",
+      "operator": "北京地铁",
+      "firstLastUrl": "https://www.bjsubway.com/station/smcsj/",
+      "distanceUrl": "https://www.bjsubway.com/station/zjgls/",
+      "encoding": "mixed"
+    },
+    {
+      "sourceKey": "mtr",
+      "operator": "北京京港地铁",
+      "baseUrl": "https://www.mtr.bj.cn/service/line/timetable"
+    },
+    {
+      "sourceKey": "bjmoa",
+      "operator": "北京市轨道交通运营管理有限公司",
+      "firstLastUrl": "https://www.bjmoa.cn/stationList_346.html",
+      "distanceUrl": "https://www.bjmoa.cn/metroLineList.html"
+    }
+  ],
+  "lines": [
+    { "lineId": "bjsubway-line-1-batong", "name": "1号线八通线", "sourceKey": "bjsubway", "sourceLineName": "1号线八通线", "color": "#C23A30", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-2", "name": "2号线", "sourceKey": "bjsubway", "sourceLineName": "2号线", "color": "#006098", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-3", "name": "3号线", "sourceKey": "bjsubway", "sourceLineName": "3号线", "color": "#D6A2AD", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-5", "name": "5号线", "sourceKey": "bjsubway", "sourceLineName": "5号线", "color": "#A6217B", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-6", "name": "6号线", "sourceKey": "bjsubway", "sourceLineName": "6号线", "color": "#D09700", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-7", "name": "7号线", "sourceKey": "bjsubway", "sourceLineName": "7号线", "color": "#F9B200", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-8", "name": "8号线", "sourceKey": "bjsubway", "sourceLineName": "8号线", "color": "#009B77", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-9", "name": "9号线", "sourceKey": "bjsubway", "sourceLineName": "9号线", "color": "#8FC31F", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-10", "name": "10号线", "sourceKey": "bjsubway", "sourceLineName": "10号线", "color": "#009BC0", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-11", "name": "11号线", "sourceKey": "bjsubway", "sourceLineName": "11号线", "color": "#E4002B", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-12", "name": "12号线", "sourceKey": "bjsubway", "sourceLineName": "12号线", "color": "#A192B2", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-13", "name": "13号线", "sourceKey": "bjsubway", "sourceLineName": "13号线", "color": "#F4DA40", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-15", "name": "15号线", "sourceKey": "bjsubway", "sourceLineName": "15号线", "color": "#653279", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-18", "name": "18号线", "sourceKey": "bjsubway", "sourceLineName": "18号线", "color": "#D6A2AD", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-changping", "name": "昌平线", "sourceKey": "bjsubway", "sourceLineName": "昌平线", "color": "#DE82B2", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-yizhuang", "name": "亦庄线", "sourceKey": "bjsubway", "sourceLineName": "亦庄线", "color": "#D61572", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-fangshan", "name": "房山线", "sourceKey": "bjsubway", "sourceLineName": "房山线", "color": "#D85F26", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-s1", "name": "S1线", "sourceKey": "bjsubway", "sourceLineName": "S1线", "color": "#B35A20", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjsubway-line-capital-airport", "name": "首都机场线", "sourceKey": "bjsubway", "sourceLineName": "首都机场线", "color": "#A29BBC", "layoutMode": "horizontal", "status": "confirmed", "speedType": "airport" },
+    { "lineId": "mtr-line-4-daxing", "name": "4号线-大兴线", "sourceKey": "mtr", "sourceLineName": "4号线-大兴线", "path": "line-4", "color": "#009693", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "mtr-line-14", "name": "14号线", "sourceKey": "mtr", "sourceLineName": "14号线", "path": "line-14", "color": "#D8B9B3", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "mtr-line-16", "name": "16号线", "sourceKey": "mtr", "sourceLineName": "16号线", "path": "line-16", "color": "#93AE58", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "mtr-line-17", "name": "17号线", "sourceKey": "mtr", "sourceLineName": "17号线", "path": "line-17", "color": "#00A9A9", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjmoa-line-yanfang", "name": "燕房线", "sourceKey": "bjmoa", "sourceLineName": "燕房线", "sline": "24", "color": "#BC5D24", "layoutMode": "horizontal", "status": "confirmed" },
+    { "lineId": "bjmoa-line-daxing-airport", "name": "大兴机场线", "sourceKey": "bjmoa", "sourceLineName": "大兴机场线", "sline": "26", "color": "#0048BA", "layoutMode": "horizontal", "status": "confirmed", "speedType": "airport" },
+    { "lineId": "bjmoa-line-19", "name": "19号线", "sourceKey": "bjmoa", "sourceLineName": "19号线", "sline": "16", "color": "#CB9CDA", "layoutMode": "horizontal", "status": "confirmed" }
+  ],
+  "unconfirmedOfficialSources": [
+    "西郊线",
+    "亦庄T1线"
+  ]
+}

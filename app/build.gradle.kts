@@ -71,4 +71,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(project(":core:data"))
+    testImplementation(libs.kotlinx.serialization.json)
 }

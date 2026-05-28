@@ -42,6 +42,8 @@ class SettingsRepository(
 
     val pendingArchiveImportJson: Flow<String?> = dataStore.data.map { it[Keys.PendingArchiveImportJson] }
 
+    val installedDefaultArchiveHash: Flow<String?> = dataStore.data.map { it[Keys.InstalledDefaultArchiveHash] }
+
     suspend fun updateReminderSettings(settings: ReminderSettings) {
         dataStore.edit { preferences ->
             preferences[Keys.AdvanceStationCount] = settings.advanceStationCount
@@ -86,6 +88,18 @@ class SettingsRepository(
         }
     }
 
+    suspend fun markDefaultArchiveInstalled(contentHash: String) {
+        dataStore.edit { preferences ->
+            preferences[Keys.InstalledDefaultArchiveHash] = contentHash
+        }
+    }
+
+    suspend fun clearDefaultArchiveInstalled() {
+        dataStore.edit { preferences ->
+            preferences.remove(Keys.InstalledDefaultArchiveHash)
+        }
+    }
+
     private fun String.toAlertMode(): AlertMode =
         runCatching { AlertMode.valueOf(this) }.getOrDefault(AlertMode.Vibrate)
 
@@ -103,5 +117,6 @@ class SettingsRepository(
         val LastUsedRouteId = stringPreferencesKey("last_used_route_id")
         val ManualCalendarOverride = stringPreferencesKey("manual_calendar_override")
         val PendingArchiveImportJson = stringPreferencesKey("pending_archive_import_json")
+        val InstalledDefaultArchiveHash = stringPreferencesKey("installed_default_archive_hash")
     }
 }

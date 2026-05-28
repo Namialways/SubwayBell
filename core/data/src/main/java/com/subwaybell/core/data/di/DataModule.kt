@@ -8,6 +8,11 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.subwaybell.core.data.db.SubwayBellDao
 import com.subwaybell.core.data.db.SubwayBellDatabase
+import com.subwaybell.core.data.repository.AssetDefaultArchiveReader
+import com.subwaybell.core.data.repository.DefaultArchiveImportGateway
+import com.subwaybell.core.data.repository.DefaultArchiveInstaller
+import com.subwaybell.core.data.repository.DefaultArchiveReader
+import com.subwaybell.core.data.repository.RepositoryDefaultArchiveImportGateway
 import com.subwaybell.core.data.repository.RoomDirectionOverrideRepository
 import com.subwaybell.core.data.repository.SubwayArchiveRepository
 import com.subwaybell.core.data.repository.SettingsRepository
@@ -70,6 +75,30 @@ object DataModule {
         settingsRepository: SettingsRepository,
     ): SubwayArchiveRepository =
         SubwayArchiveRepository(dataRepository, settingsRepository)
+
+    @Provides
+    @Singleton
+    fun provideDefaultArchiveReader(
+        @ApplicationContext context: Context,
+    ): DefaultArchiveReader =
+        AssetDefaultArchiveReader(context)
+
+    @Provides
+    @Singleton
+    fun provideDefaultArchiveImportGateway(
+        dataRepository: SubwayDataRepository,
+        archiveRepository: SubwayArchiveRepository,
+    ): DefaultArchiveImportGateway =
+        RepositoryDefaultArchiveImportGateway(dataRepository, archiveRepository)
+
+    @Provides
+    @Singleton
+    fun provideDefaultArchiveInstaller(
+        reader: DefaultArchiveReader,
+        importGateway: DefaultArchiveImportGateway,
+        settingsRepository: SettingsRepository,
+    ): DefaultArchiveInstaller =
+        DefaultArchiveInstaller(reader, importGateway, settingsRepository)
 
     @Provides
     @Singleton

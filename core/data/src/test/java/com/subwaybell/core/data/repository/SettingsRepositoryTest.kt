@@ -66,6 +66,18 @@ class SettingsRepositoryTest {
         assertEquals(null, repository.pendingArchiveImportJson.first())
     }
 
+    @Test
+    fun persistsAndClearsInstalledDefaultArchiveHash() = runTest {
+        val store = dataStore(temporaryFolder.newFile("default_archive.preferences_pb"), backgroundScope)
+        val repository = SettingsRepository(store)
+
+        repository.markDefaultArchiveInstalled("sha256:test")
+        assertEquals("sha256:test", repository.installedDefaultArchiveHash.first())
+
+        repository.clearDefaultArchiveInstalled()
+        assertEquals(null, repository.installedDefaultArchiveHash.first())
+    }
+
     private fun dataStore(file: File, scope: CoroutineScope): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
 }

@@ -81,7 +81,7 @@ fun RoutePresetListScreen(
                                 }
                             }
                             Text(
-                                text = "${route.startStationId} -> ${route.transferStationIds.joinToString(separator = " -> ")} -> ${route.endStationId}",
+                                text = route.stationPathLabel(state.stationNamesById),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

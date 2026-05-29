@@ -64,6 +64,8 @@ gradle :app:testDebugUnitTest --tests com.subwaybell.app.DefaultArchiveAssetTest
 
 图形界面按站点名称展示和编辑这些区间耗时：站点组 ID、站点 ID、区间 ID 只作为内部关联字段保留，不出现在普通配置表单中。用户校准时选择的是起点站名、终点站名和运行耗时，保存时再映射回 `fromStationId` / `toStationId`。
 
+站点详情页是当前推荐的人工校准入口之一。用户在线路编辑页点击线性节点后，进入单站详情，直接查看和修改该站相邻区间的耗时；保存后来源标记为 `userCalibration`，提醒会话后续按校准后的 `durationSeconds` 计算 ETA。
+
 ## 工作日和节假日
 
 应用内置两个日历档案：`工作日` 和 `周末/节假日`。当前已接入的官方页面没有稳定提供可机器化区分的两套相邻站运行时长，所以生成器会为两个档案复用同一组数据，并在报告备注中说明。

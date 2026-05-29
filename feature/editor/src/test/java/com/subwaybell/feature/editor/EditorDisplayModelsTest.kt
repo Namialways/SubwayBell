@@ -78,6 +78,16 @@ class EditorDisplayModelsTest {
     }
 
     @Test
+    fun lineEditorNodeSearchMatchesStationName() {
+        val nodes = listOf(
+            LineEditorNodeUiState(stationId = "station-a", name = "苹果园", order = 1),
+            LineEditorNodeUiState(stationId = "station-b", name = "古城", order = 2),
+        )
+
+        assertEquals(listOf("古城"), nodes.matchingStationQuery("古").map { it.name })
+    }
+
+    @Test
     fun stationSearchSummaryHidesStationGroupId() {
         val station = station(
             stationId = "station-xizhimen",

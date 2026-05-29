@@ -151,6 +151,10 @@ class LineEditorViewModel @Inject constructor(
         }
     }
 
+    fun updateNodeSearchQuery(query: String) {
+        mutableState.value = mutableState.value.copy(nodeSearchQuery = query)
+    }
+
     fun updateSelectedNodeName(name: String) {
         updateSelectedNode {
             copy(name = name)

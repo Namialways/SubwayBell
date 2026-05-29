@@ -1,6 +1,5 @@
 package com.subwaybell.app.navigation
 
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -11,11 +10,15 @@ import com.subwaybell.feature.home.RoutePresetEditorScreen
 import com.subwaybell.feature.home.RoutePresetListScreen
 import com.subwaybell.feature.editor.LineEditorScreen
 import com.subwaybell.feature.editor.LineListScreen
+import com.subwaybell.feature.editor.StationNodeDetailRouteArgs
+import com.subwaybell.feature.editor.StationNodeDetailScreen
 import com.subwaybell.feature.editor.TimetableEditorScreen
 import com.subwaybell.feature.home.HomeScreen
 import com.subwaybell.feature.session.SessionScreen
 import com.subwaybell.feature.session.SessionRouteArgs
 import com.subwaybell.feature.settings.SettingsScreen
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 @Composable
 fun SubwayBellNavHost() {
@@ -72,6 +75,9 @@ fun SubwayBellNavHost() {
             LineEditorScreen(
                 onBack = { navController.popBackStack() },
                 onOpenTimetableEditor = { lineId -> navController.navigate(SubwayBellRoute.timetableEditor(lineId)) },
+                onOpenStationNodeDetail = { lineId, stationId ->
+                    navController.navigate(SubwayBellRoute.stationNodeDetail(lineId, stationId))
+                },
             )
         }
         composable(
@@ -81,7 +87,19 @@ fun SubwayBellNavHost() {
             LineEditorScreen(
                 onBack = { navController.popBackStack() },
                 onOpenTimetableEditor = { lineId -> navController.navigate(SubwayBellRoute.timetableEditor(lineId)) },
+                onOpenStationNodeDetail = { lineId, stationId ->
+                    navController.navigate(SubwayBellRoute.stationNodeDetail(lineId, stationId))
+                },
             )
+        }
+        composable(
+            route = SubwayBellRoute.StationNodeDetail,
+            arguments = listOf(
+                navArgument(StationNodeDetailRouteArgs.LineId) { type = NavType.StringType },
+                navArgument(StationNodeDetailRouteArgs.StationId) { type = NavType.StringType },
+            ),
+        ) {
+            StationNodeDetailScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = SubwayBellRoute.TimetableEditor,
@@ -112,17 +130,24 @@ object SubwayBellRoute {
     const val LineIdArg = "lineId"
     const val LineNew = "editor/line/new"
     const val LineEditor = "editor/line/{$LineIdArg}"
+    const val StationNodeDetail = "editor/line/{${StationNodeDetailRouteArgs.LineId}}/station/{${StationNodeDetailRouteArgs.StationId}}"
     const val TimetableLineIdArg = "lineId"
     const val TimetableEditor = "editor/timetable?lineId={$TimetableLineIdArg}"
     const val Settings = "settings"
 
-    fun routeEditor(routeId: String): String = "routes/$routeId/edit"
-    fun session(routeId: String): String = "session?routeId=${Uri.encode(routeId)}"
-    fun lineEditor(lineId: String): String = "editor/line/$lineId"
+    fun routeEditor(routeId: String): String = "routes/${encodeRouteValue(routeId)}/edit"
+    fun session(routeId: String): String = "session?routeId=${encodeRouteValue(routeId)}"
+    fun lineEditor(lineId: String): String = "editor/line/${encodeRouteValue(lineId)}"
+    fun stationNodeDetail(lineId: String, stationId: String): String =
+        "editor/line/${encodeRouteValue(lineId)}/station/${encodeRouteValue(stationId)}"
     fun timetableEditor(lineId: String? = null): String =
         if (lineId.isNullOrBlank()) {
             "editor/timetable"
         } else {
-            "editor/timetable?lineId=$lineId"
+            "editor/timetable?lineId=${encodeRouteValue(lineId)}"
         }
+
+    private fun encodeRouteValue(value: String): String =
+        URLEncoder.encode(value, StandardCharsets.UTF_8.toString())
+            .replace("+", "%20")
 }

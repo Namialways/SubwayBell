@@ -61,15 +61,22 @@ class RoutePresetListViewModel @Inject constructor(
 
     private suspend fun refreshRoutes() {
         val routes = repository.getRoutePresets()
+        val stationNamesById = repository.getStations()
+            .associate { station -> station.stationId to station.name }
         val selected = lastKnownRouteId.takeIf { id -> routes.any { it.routeId == id } }
             ?: mutableState.value.selectedRouteId.takeIf { id -> routes.any { it.routeId == id } }
             ?: routes.firstOrNull()?.routeId
-        mutableState.value = mutableState.value.copy(routePresets = routes, selectedRouteId = selected)
+        mutableState.value = mutableState.value.copy(
+            routePresets = routes,
+            selectedRouteId = selected,
+            stationNamesById = stationNamesById,
+        )
     }
 }
 
 data class RoutePresetListUiState(
     val routePresets: List<RoutePreset> = emptyList(),
     val selectedRouteId: String? = null,
+    val stationNamesById: Map<String, String> = emptyMap(),
     val message: String? = null,
 )

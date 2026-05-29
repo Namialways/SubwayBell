@@ -14,21 +14,26 @@ fun routePreset(routeId: String) = RoutePreset(
 )
 
 fun sampleStations(): List<Station> = listOf(
-    station("station-a", "line-1", 1),
-    station("station-b", "line-1", 2),
-    station("station-d", "line-2", 1),
-    station("station-z", "line-3", 1),
+    station("station-a", "line-1", 1, name = "苹果园"),
+    station("station-b", "line-1", 2, name = "西直门"),
+    station("station-d", "line-2", 1, name = "北京南站"),
+    station("station-z", "line-3", 1, name = "测试站"),
 )
 
 fun sampleRoutePresets(): List<RoutePreset> = listOf(
     routePreset("home-work").copy(transferStationIds = listOf("station-b")),
 )
 
-private fun station(stationId: String, lineId: String, order: Int) = Station(
+private fun station(
+    stationId: String,
+    lineId: String,
+    order: Int,
+    name: String,
+) = Station(
     stationId = stationId,
     stationGroupId = stationId,
     lineId = lineId,
-    name = stationId,
+    name = name,
     aliases = emptyList(),
     order = order,
 )

@@ -62,18 +62,20 @@ fun RoutePresetEditorScreen(
             StationField(
                 label = "起点",
                 stationId = state.startStationId,
+                stationName = state.stationLabel(state.startStationId),
                 onClear = { viewModel.setStartStation(null) },
             )
             StationField(
                 label = "终点",
                 stationId = state.endStationId,
+                stationName = state.stationLabel(state.endStationId),
                 onClear = { viewModel.setEndStation(null) },
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("换乘站")
                 state.transferStationIds.forEach { stationId ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stationId)
+                        Text(state.stationLabel(stationId))
                         OutlinedButton(onClick = { viewModel.removeTransferStation(stationId) }) {
                             Text("移除")
                         }
@@ -133,10 +135,11 @@ fun RoutePresetEditorScreen(
 private fun StationField(
     label: String,
     stationId: String?,
+    stationName: String,
     onClear: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$label: ${stationId ?: "未设置"}")
+        Text("$label：$stationName")
         if (stationId != null) {
             OutlinedButton(onClick = onClear) {
                 Text("清除")

@@ -29,6 +29,18 @@ class RoutePresetListViewModelTest {
     }
 
     @Test
+    fun loadsStationNamesForRouteDisplay() = runTest {
+        val repository = FakeRoutePresetRepository(
+            routePresets = sampleRoutePresets(),
+            lastUsedRouteId = "home-work",
+        )
+        val viewModel = RoutePresetListViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals("苹果园 -> 西直门 -> 北京南站", viewModel.state.value.routePresets.single().stationPathLabel(viewModel.state.value.stationNamesById))
+    }
+
+    @Test
     fun selectingRoutePersistsLastUsedRoute() = runTest {
         val repository = FakeRoutePresetRepository(
             routePresets = listOf(routePreset("home-work"), routePreset("home-gym")),
@@ -70,6 +82,8 @@ class RoutePresetListViewModelTest {
 
         override suspend fun getRoutePreset(routeId: String): RoutePreset? =
             routePresets.firstOrNull { it.routeId == routeId }
+
+        override suspend fun getStations(): List<Station> = sampleStations()
 
         override suspend fun searchStations(query: String, limit: Int): List<Station> = emptyList()
 

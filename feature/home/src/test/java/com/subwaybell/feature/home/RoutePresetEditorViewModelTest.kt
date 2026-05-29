@@ -38,6 +38,37 @@ class RoutePresetEditorViewModelTest {
     }
 
     @Test
+    fun loadsStationNamesForSelectedEndpoints() = runTest {
+        val repository = FakeRoutePresetRepository(
+            routePresets = sampleRoutePresets(),
+            lastUsedRouteId = null,
+        )
+        val viewModel = RoutePresetEditorViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("routeId" to "home-work")),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        assertEquals("苹果园", viewModel.state.value.stationLabel("station-a"))
+        assertEquals("北京南站", viewModel.state.value.stationLabel("station-d"))
+    }
+
+    @Test
+    fun unknownStationLabelDoesNotExposeStationId() = runTest {
+        val repository = FakeRoutePresetRepository(
+            routePresets = sampleRoutePresets(),
+            lastUsedRouteId = null,
+        )
+        val viewModel = RoutePresetEditorViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+        )
+        advanceUntilIdle()
+
+        assertEquals("未知站点", viewModel.state.value.stationLabel("station-secret"))
+    }
+
+    @Test
     fun savesValidRoutePresetAndUpdatesLastUsedRoute() = runTest {
         val repository = FakeRoutePresetRepository(
             routePresets = sampleRoutePresets(),
@@ -132,6 +163,8 @@ class RoutePresetEditorViewModelTest {
 
         override suspend fun getRoutePreset(routeId: String): RoutePreset? =
             routePresets.firstOrNull { it.routeId == routeId }
+
+        override suspend fun getStations(): List<Station> = sampleStations()
 
         override suspend fun searchStations(query: String, limit: Int): List<Station> =
             sampleStations().filter { it.stationId.contains(query) }

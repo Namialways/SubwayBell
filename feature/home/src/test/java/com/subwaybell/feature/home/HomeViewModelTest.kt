@@ -93,6 +93,8 @@ class HomeViewModelTest {
         override suspend fun getRoutePreset(routeId: String): RoutePreset? =
             routePresets.firstOrNull { it.routeId == routeId }
 
+        override suspend fun getStations() = emptyList<com.subwaybell.core.domain.model.Station>()
+
         override suspend fun searchStations(query: String, limit: Int) = emptyList<com.subwaybell.core.domain.model.Station>()
 
         override suspend fun saveRoutePreset(draft: RoutePresetDraft): SaveRoutePresetResult =

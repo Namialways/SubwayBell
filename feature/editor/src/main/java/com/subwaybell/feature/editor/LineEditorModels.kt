@@ -59,6 +59,7 @@ data class LineEditorUiState(
     val layoutMode: LayoutMode = LayoutMode.Horizontal,
     val nodes: List<LineEditorNodeUiState> = emptyList(),
     val selectedNodeId: String? = null,
+    val nodeSearchQuery: String = "",
     val stationSearchQuery: String = "",
     val stationSearchResults: List<Station> = emptyList(),
     val stationGroupSearchQuery: String = "",
@@ -129,6 +130,15 @@ fun LineEditorNodeUiState.userVisibleSummary(): String =
         if (isTransferStation) add("换乘站")
         add("定位半径 $radiusMeters 米")
     }.joinToString(" · ")
+
+fun List<LineEditorNodeUiState>.matchingStationQuery(query: String): List<LineEditorNodeUiState> {
+    val keyword = query.trim()
+    if (keyword.isBlank()) return this
+    return filter { node ->
+        node.name.contains(keyword, ignoreCase = true) ||
+            node.aliases.any { alias -> alias.contains(keyword, ignoreCase = true) }
+    }
+}
 
 fun Station.userVisibleSummary(): String =
     buildList {

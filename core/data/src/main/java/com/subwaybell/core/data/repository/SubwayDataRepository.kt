@@ -82,6 +82,9 @@ class SubwayDataRepository(
     suspend fun getStationGroups(): List<StationGroup> =
         dao.getStationGroups().map { SubwayArchiveMapper.run { it.toDomain() } }
 
+    suspend fun getStations(): List<Station> =
+        dao.getStations().map { SubwayArchiveMapper.run { it.toDomain() } }
+
     suspend fun getLines(): List<Line> =
         dao.getLines().map { line ->
             SubwayArchiveMapper.run {

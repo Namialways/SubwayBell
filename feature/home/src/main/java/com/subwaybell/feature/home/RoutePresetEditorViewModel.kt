@@ -28,6 +28,9 @@ class RoutePresetEditorViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(dispatcher) {
+            val stationNamesById = repository.getStations()
+                .associate { station -> station.stationId to station.name }
+            mutableState.value = mutableState.value.copy(stationNamesById = stationNamesById)
             if (routeId == null) return@launch
             val preset = repository.getRoutePreset(routeId)
             if (preset == null) {
@@ -137,8 +140,16 @@ data class RoutePresetEditorUiState(
     val endStationId: String? = null,
     val searchQuery: String = "",
     val searchResults: List<Station> = emptyList(),
+    val stationNamesById: Map<String, String> = emptyMap(),
     val errorMessage: String? = null,
-)
+) {
+    fun stationLabel(stationId: String?): String =
+        when {
+            stationId == null -> "未设置"
+            stationNamesById[stationId].isNullOrBlank() -> "未知站点"
+            else -> stationNamesById.getValue(stationId)
+        }
+}
 
 object RoutePresetEditorRouteArgs {
     const val RouteId = "routeId"

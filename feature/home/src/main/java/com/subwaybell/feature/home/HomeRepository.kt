@@ -16,6 +16,8 @@ interface HomeRepository {
 
     suspend fun getRoutePreset(routeId: String): RoutePreset?
 
+    suspend fun getStations(): List<Station>
+
     suspend fun searchStations(query: String, limit: Int = 30): List<Station>
 
     suspend fun saveRoutePreset(draft: RoutePresetDraft): SaveRoutePresetResult
@@ -36,6 +38,9 @@ class DefaultHomeRepository @Inject constructor(
 
     override suspend fun getRoutePreset(routeId: String): RoutePreset? =
         dataRepository.getRoutePreset(routeId)
+
+    override suspend fun getStations(): List<Station> =
+        dataRepository.getStations()
 
     override suspend fun searchStations(query: String, limit: Int): List<Station> =
         dataRepository.searchStations(query, limit)

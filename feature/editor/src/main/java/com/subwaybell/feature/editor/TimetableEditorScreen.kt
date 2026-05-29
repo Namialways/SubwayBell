@@ -666,12 +666,3 @@ private fun StationEndpointSelector(
         }
     }
 }
-
-private fun String.toSegmentSourceLabel(): String =
-    when (this) {
-        "timeDelta" -> "官方推导"
-        "distanceEstimate" -> "站间距估算"
-        "manualFallback" -> "兜底估算"
-        "userCalibration" -> "用户校准"
-        else -> "未知来源"
-    }
